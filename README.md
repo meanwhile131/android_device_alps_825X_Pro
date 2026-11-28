@@ -9,30 +9,36 @@
 
 ## Kernel
 
-`boot.img` is built with the stock kernel in `prebuilts/kernel` (the GPL
-`Image.gz-dtb` from the working boot image). The exact vendor GPL sources
-(Linux 4.9.117 for AC8257) are synced to `kernel/alps/825X_Pro` by
-`.repo/local_manifests/ac8257_demo.xml`, from the `autochips-gpl` branch of
-`LibreHU/android_kernel_autochips_ac8257_4.9`; they stay in the tree for
-Soong's `generated_kernel_includes` and as the source for the prebuilt.
+`boot.img` and `recovery.img` are built with the stock kernel blob in
+`prebuilts/kernel` (the exact GPL `Image.gz-dtb` from the known-good boot
+image). The source-built kernel is not used: it trips an EMI MPU violation
+during init on this board. `TARGET_PREBUILT_KERNEL` selects the blob while
+`TARGET_KERNEL_SOURCE` is kept pointing at the GPL tree so Soong can generate
+kernel headers.
 
-Do not switch `boot.img` back to a source-built kernel as-is. The DTB generated
-from that tree is for the UJC201/Jancar board: it reserves a 56 MB framebuffer
-at 0x61800000 and places mdp at 0x65100000. This panel's LK/ARM2 firmware
-expects the 825X_Pro layout (28 MB framebuffer, mdp at 0x63500000); with the
-wrong layout the panel stays dark while the backlight comes on. The stock
-kernel is byte-for-byte the one in the known-good `boot_flashable.img`.
+The DTBO is shipped as `prebuilts/dtbo-pre.img`, the verified 43511-byte image
+from the stock `dtbo` partition. `vendor/lineage` uses it whenever the
+prebuilt-kernel path is selected, so no kernel DTS build is needed.
 
-`prebuilts/recovery_dtbo.img` is still used for the recovery DTBO: it is the
-43511-byte slice from the stock `dtbo` partition. The bootloader rejects the
-full 8 MB partition image that a source DTBO build would produce.
+The GPL sources are still synced to `kernel/alps/825X_Pro` by
+`.repo/local_manifests/ac8257_demo.xml` for header generation.
 
-`m kernel` installs the prebuilt kernel to `out/target/product/825X_Pro/kernel`,
-which is what `mkbootimg` packs into `boot.img` and `recovery.img`. A kernel
-source rebuild is not part of the normal `m droid` flow.
+## Flashing
 
-The headers-only stand-in under `kernel_headers/` is no longer needed; Soong's
-`generated_kernel_includes` now uses the real source tree.
+`brunch 825X_Pro` produces a directly flashable image set. `bacon` converts
+the sparse `system.img`/`vendor.img` to raw ext4 at the end of the build (OTA
+generation still uses the sparse target-files copy). Flash with the fastboot
+built by the tree, not the distro binary:
+
+```
+source build/envsetup.sh
+brunch 825X_Pro
+cd out/target/product/825X_Pro
+export ANDROID_PRODUCT_OUT=$PWD
+adb reboot bootloader
+../../host/linux-x86/bin/fastboot flashall
+../../host/linux-x86/bin/fastboot reboot
+```
 
 ## Custom vendor partition
 

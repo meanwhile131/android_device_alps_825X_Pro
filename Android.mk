@@ -10,23 +10,6 @@ ifeq ($(TARGET_DEVICE),825X_Pro)
 # Preserve the device path: all-subdir-makefiles changes LOCAL_PATH.
 _825X_PATH := $(LOCAL_PATH)
 
-# ---------------------------------------------------------------------------
-# Boot kernel: use the stock prebuilt Image.gz-dtb.
-#
-# The DTB appended by a source build comes from the UJC201/Jancar device tree
-# (56 MB framebuffer at 0x61800000, mdp at 0x65100000). This panel's LK/ARM2
-# firmware expects the 825X_Pro layout instead (28 MB framebuffer, mdp at
-# 0x63500000); booting with the wrong DTB leaves the panel dark with the
-# backlight on. The stock kernel is also what the known-good boot_flashable.img
-# carries, so copy it to INSTALLED_KERNEL_TARGET for boot/recovery.
-#
-# Keep TARGET_KERNEL_SOURCE for Soong's generated_kernel_includes (its
-# soong.variables was already written from BoardConfig.mk). Clearing it only
-# on the make side is what selects kernel.mk's prebuilt-kernel path.
-# ---------------------------------------------------------------------------
-TARGET_PREBUILT_KERNEL := $(_825X_PATH)/prebuilts/kernel
-TARGET_KERNEL_SOURCE :=
-
 # The kernel's built-in first-stage fstab mounts the avm partition at /avm.
 # Stock system.img has that directory; without it init aborts early and reboots
 # straight to the bootloader (looks like a "boot failure" in fastboot).
@@ -76,29 +59,65 @@ $(PRODUCT_OUT)/system.img: $(_825X_ODM_ETC)
 include $(call all-subdir-makefiles,$(LOCAL_PATH))
 
 # ---------------------------------------------------------------------------
-# Fix /sbin/sh in the recovery ramdisk.
+# Fix the recovery ramdisk so the stock TWRP theme and adb shell work.
 #
 # TWRP ships a stale `sh -> recovery` symlink. /sbin/permissive.sh uses
 # `#!/sbin/sh`, so invoking it starts another full TWRP instance, which runs
-# permissive.sh again -> recursive fork loop (dozens of `sh` processes), the
-# framebuffer is cleared on every respawn and the screen stays black.
-# Point sh at the real bash binary TWRP already ships instead.
+# permissive.sh again -> recursive fork loop and a black screen. Point sh at
+# the real bash binary TWRP already ships. The whole /sbin tree is installed
+# 0750, so the shell user cannot traverse it, and the theme XMLs still have
+# the literal {themeversion} placeholder, which makes TWRP reject its own
+# stock theme (theme version 0 vs expected 5) and show a blank UI.
 # ---------------------------------------------------------------------------
 _825X_RECOVERY_SH := $(TARGET_RECOVERY_ROOT_OUT)/sbin/sh
-$(_825X_RECOVERY_SH): $(TARGET_RECOVERY_ROOT_OUT)/sbin/bash
-	@echo "----- Fixing recovery /sbin/sh -> bash -----"
+_825X_RECOVERY_THEME := \
+	$(TARGET_RECOVERY_ROOT_OUT)/twres/ui.xml \
+	$(TARGET_RECOVERY_ROOT_OUT)/twres/splash.xml
+$(_825X_RECOVERY_SH): $(TARGET_RECOVERY_ROOT_OUT)/sbin/bash $(_825X_RECOVERY_THEME)
+	@echo "----- Fixing recovery /sbin and TWRP theme -----"
 	$(hide) rm -f $@
 	$(hide) ln -sf bash $@
-	# adbd's shell service runs as shell, and these are installed 0750 by the
-	# build; make them world-executable so `adb shell` works in TWRP.
-	$(hide) chmod 0755 $(TARGET_RECOVERY_ROOT_OUT)/sbin/bash \
-		$(TARGET_RECOVERY_ROOT_OUT)/sbin/linker64 \
-		$(TARGET_RECOVERY_ROOT_OUT)/sbin/libc.so
+	$(hide) chmod -R a+rx $(TARGET_RECOVERY_ROOT_OUT)/sbin
+	$(hide) sed -i 's/{themeversion}/5/g' $(_825X_RECOVERY_THEME)
 	# Allow `adb root` in TWRP so pstore / logd files are readable for debugging.
 	$(hide) sed -i 's/^ro.secure=1$$/ro.secure=0/' $(TARGET_RECOVERY_ROOT_OUT)/prop.default
 
 $(PRODUCT_OUT)/ramdisk-recovery.cpio: $(_825X_RECOVERY_SH)
 $(PRODUCT_OUT)/recovery.img: $(_825X_RECOVERY_SH)
+
+# With TARGET_PREBUILT_KERNEL there is no kernel DTS build, so the generic
+# dtbo.img rule's declared prerequisite is never produced. Depend on the
+# prebuilt dtbo-pre.img supplied by vendor/lineage/build/tasks/dtbo.mk.
+$(PRODUCT_OUT)/dtbo.img: $(PRODUCT_OUT)/dtbo-pre.img
+
+# The build needs sparse system/vendor images for OTA generation, but this
+# host's fastboot fails while writing our sparse system.img. Convert the
+# installed images to raw ext4 at the end of bacon so `fastboot flashall`
+# works directly from the brunch output.
+_825X_RAW_IMAGES := $(PRODUCT_OUT)/.raw_images_ready
+$(_825X_RAW_IMAGES): $(PRODUCT_OUT)/system.img $(PRODUCT_OUT)/vendor.img \
+		$(HOST_OUT_EXECUTABLES)/simg2img
+	@echo "----- Converting system/vendor images to raw for fastall -----"
+	$(hide) $(HOST_OUT_EXECUTABLES)/simg2img $(PRODUCT_OUT)/system.img \
+		$(PRODUCT_OUT)/system.raw.img
+	$(hide) mv -f $(PRODUCT_OUT)/system.raw.img $(PRODUCT_OUT)/system.img
+	$(hide) $(HOST_OUT_EXECUTABLES)/simg2img $(PRODUCT_OUT)/vendor.img \
+		$(PRODUCT_OUT)/vendor.raw.img
+	$(hide) mv -f $(PRODUCT_OUT)/vendor.raw.img $(PRODUCT_OUT)/vendor.img
+	$(hide) touch $@
+
+bacon: $(_825X_RAW_IMAGES)
+
+# The build regenerates ramdisk-recovery.cpio from the staging tree after the
+# hook above runs, restoring the 0750 modes. Patch the final archive so the
+# shell user can traverse /sbin and run bash in TWRP.
+_825X_RECOVERY_CPIO_FIX := $(PRODUCT_OUT)/.recovery_cpio_fixed
+$(_825X_RECOVERY_CPIO_FIX): $(PRODUCT_OUT)/ramdisk-recovery.cpio
+	@echo "----- Patching recovery cpio /sbin modes -----"
+	$(hide) python3 $(_825X_PATH)/fix_recovery_cpio.py $<
+	$(hide) touch $@
+
+$(PRODUCT_OUT)/recovery.img: $(_825X_RECOVERY_CPIO_FIX)
 
 # ---------------------------------------------------------------------------
 # Stock vendor SELinux blobs.
