@@ -13,6 +13,22 @@ wifi.direct.interface=p2p0
 wifi.interface=wlan0
 wifi.tethering.interface=ap0
 
+# Dalvik
+# Native apps such as Yandex Navigator need more than ART's 16m default heap.
+# These were previously in vendor.prop via TARGET_VENDOR_PROP, which is ignored.
+dalvik.vm.heapgrowthlimit=256m
+dalvik.vm.heapsize=512m
+dalvik.vm.heapstartsize=8m
+
+# Dexopt
+# The platform default speed-profile filter degrades to "quicken" when an APK
+# has no dex metadata profile, which leaves ART verifying dex on every startup.
+# Use full AOT compilation instead; installs take longer but launches do not.
+pm.dexopt.install=speed
+pm.dexopt.bg-dexopt=speed
+pm.dexopt.first-boot=speed
+pm.dexopt.boot=speed
+
 # Miscellaneous
 dalvik.vm.lockprof.threshold=500
 dalvik.vm.stack-trace-dir=/data/anr

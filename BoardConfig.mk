@@ -82,7 +82,9 @@ BOARD_MKBOOTIMG_ARGS += --tags_offset 0x07808000
 # Image.gz alone drops the appended ac8257.dtb from the kernel image; LK then
 # boots without a DTB and the panel never initializes.
 BOARD_KERNEL_IMAGE_NAME := Image.gz-dtb
-BOARD_KERNEL_SEPARATED_DTBO := true
+# TARGET_NEEDS_DTBOIMAGE below drives the DTBO partition and recovery DTBO.
+# BOARD_KERNEL_SEPARATED_DTBO would additionally enable dtbo.mk's kernel-DTS
+# generator, which writes a 32-byte empty table when the prebuilt kernel is used.
 TARGET_KERNEL_CONFIG := 825X_Pro_defconfig
 # Exact vendor GPL sources for this kernel are synced to kernel/alps/825X_Pro
 # (see .repo/local_manifests/ac8257_demo.xml). The defconfig is the stock
@@ -133,10 +135,9 @@ lineage_sdk_LOCAL_JAVA_LIBRARIES := \
 # differences. Skip API checks for this local build.
 WITHOUT_CHECK_API := true
 
-# Build dtbo.img from the board overlay in the kernel tree. kernel.mk then
-# uses it for both the dtbo partition and recovery.img's recovery DTBO.
+# Use the verified stock DTBO (device Android.mk feeds it to the path kernel.mk
+# expects) for both the dtbo partition and recovery.img's recovery DTBO.
 TARGET_NEEDS_DTBOIMAGE := true
-BOARD_KERNEL_SEPARATED_DTBO := true
 
 # Partitions
 # Vendor must be a separate partition: stock has /system/vendor -> /vendor and
@@ -177,6 +178,13 @@ TWRP_REQUIRED_MODULES += sh
 # Recovery
 # TWRP is checked out at bootable/recovery (see the local manifest).
 RECOVERY_VARIANT := twrp
+
+# These TWRP features need Magisk's magiskboot/libresetprop from
+# external/magisk-prebuilt, which is not in this manifest. Without this the
+# recovery build aborts and leaves a stale image with no recovery binaries.
+TW_INCLUDE_REPACKTOOLS := false
+TW_INCLUDE_RESETPROP := false
+TW_CRYPTO_USE_SYSTEM_VOLD := false
 
 # mtkfb exposes a 1024x2304 virtual framebuffer (3 x 768). Double buffering
 # plus an explicit FBIOPAN_DISPLAY is required to make the panel scan out the

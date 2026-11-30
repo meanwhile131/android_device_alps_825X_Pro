@@ -58,37 +58,37 @@ $(PRODUCT_OUT)/system.img: $(_825X_ODM_ETC)
 
 include $(call all-subdir-makefiles,$(LOCAL_PATH))
 
-# ---------------------------------------------------------------------------
-# Fix the recovery ramdisk so the stock TWRP theme and adb shell work.
-#
-# TWRP ships a stale `sh -> recovery` symlink. /sbin/permissive.sh uses
-# `#!/sbin/sh`, so invoking it starts another full TWRP instance, which runs
-# permissive.sh again -> recursive fork loop and a black screen. Point sh at
-# the real bash binary TWRP already ships. The whole /sbin tree is installed
-# 0750, so the shell user cannot traverse it, and the theme XMLs still have
-# the literal {themeversion} placeholder, which makes TWRP reject its own
-# stock theme (theme version 0 vs expected 5) and show a blank UI.
-# ---------------------------------------------------------------------------
+# The ramdisk /sbin tree is installed 0750, so the shell user cannot traverse
+# it. The TWRP theme XMLs also ship the literal {themeversion} placeholder,
+# which makes TWRP reject its own stock theme and show a blank UI.
 _825X_RECOVERY_SH := $(TARGET_RECOVERY_ROOT_OUT)/sbin/sh
 _825X_RECOVERY_THEME := \
 	$(TARGET_RECOVERY_ROOT_OUT)/twres/ui.xml \
 	$(TARGET_RECOVERY_ROOT_OUT)/twres/splash.xml
-$(_825X_RECOVERY_SH): $(TARGET_RECOVERY_ROOT_OUT)/sbin/bash $(_825X_RECOVERY_THEME)
+$(_825X_RECOVERY_SH): $(TARGET_RECOVERY_ROOT_OUT)/sbin/sh_recovery $(_825X_RECOVERY_THEME)
 	@echo "----- Fixing recovery /sbin and TWRP theme -----"
 	$(hide) rm -f $@
-	$(hide) ln -sf bash $@
+	$(hide) ln -sf sh_recovery $@
 	$(hide) chmod -R a+rx $(TARGET_RECOVERY_ROOT_OUT)/sbin
 	$(hide) sed -i 's/{themeversion}/5/g' $(_825X_RECOVERY_THEME)
-	# Allow `adb root` in TWRP so pstore / logd files are readable for debugging.
-	$(hide) sed -i 's/^ro.secure=1$$/ro.secure=0/' $(TARGET_RECOVERY_ROOT_OUT)/prop.default
 
 $(PRODUCT_OUT)/ramdisk-recovery.cpio: $(_825X_RECOVERY_SH)
 $(PRODUCT_OUT)/recovery.img: $(_825X_RECOVERY_SH)
 
-# With TARGET_PREBUILT_KERNEL there is no kernel DTS build, so the generic
-# dtbo.img rule's declared prerequisite is never produced. Depend on the
-# prebuilt dtbo-pre.img supplied by vendor/lineage/build/tasks/dtbo.mk.
-$(PRODUCT_OUT)/dtbo.img: $(PRODUCT_OUT)/dtbo-pre.img
+# With TARGET_PREBUILT_KERNEL there is no kernel DTS build, so neither the
+# DTBO consumed by recovery.img nor the one dtbo.img is packaged from is
+# produced. Feed all of them from the verified stock DTBO checked in here.
+# dtbo.mk's mkdtimg rule would otherwise write a 32-byte empty table into
+# dtbo-pre.img when no kernel .dtbo files are found.
+_825X_DTBO_PREBUILT := $(DEVICE_PATH)/prebuilts/dtbo-pre.img
+$(PRODUCT_OUT)/dtbo-pre.img: $(_825X_DTBO_PREBUILT)
+	$(hide) cp $< $@
+
+$(BOARD_PREBUILT_DTBOIMAGE): $(_825X_DTBO_PREBUILT)
+	$(hide) mkdir -p $(dir $@)
+	$(hide) cp $< $@
+
+$(PRODUCT_OUT)/dtbo.img: $(BOARD_PREBUILT_DTBOIMAGE)
 
 # The build needs sparse system/vendor images for OTA generation, but this
 # host's fastboot fails while writing our sparse system.img. Convert the
@@ -117,6 +117,7 @@ $(_825X_RECOVERY_CPIO_FIX): $(PRODUCT_OUT)/ramdisk-recovery.cpio
 	$(hide) python3 $(_825X_PATH)/fix_recovery_cpio.py $<
 	$(hide) touch $@
 
+$(PRODUCT_OUT)/ramdisk-recovery.img: $(_825X_RECOVERY_CPIO_FIX)
 $(PRODUCT_OUT)/recovery.img: $(_825X_RECOVERY_CPIO_FIX)
 
 # ---------------------------------------------------------------------------
