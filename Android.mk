@@ -58,23 +58,6 @@ $(PRODUCT_OUT)/system.img: $(_825X_ODM_ETC)
 
 include $(call all-subdir-makefiles,$(LOCAL_PATH))
 
-# The ramdisk /sbin tree is installed 0750, so the shell user cannot traverse
-# it. The TWRP theme XMLs also ship the literal {themeversion} placeholder,
-# which makes TWRP reject its own stock theme and show a blank UI.
-_825X_RECOVERY_SH := $(TARGET_RECOVERY_ROOT_OUT)/sbin/sh
-_825X_RECOVERY_THEME := \
-	$(TARGET_RECOVERY_ROOT_OUT)/twres/ui.xml \
-	$(TARGET_RECOVERY_ROOT_OUT)/twres/splash.xml
-$(_825X_RECOVERY_SH): $(TARGET_RECOVERY_ROOT_OUT)/sbin/sh_recovery $(_825X_RECOVERY_THEME)
-	@echo "----- Fixing recovery /sbin and TWRP theme -----"
-	$(hide) rm -f $@
-	$(hide) ln -sf sh_recovery $@
-	$(hide) chmod -R a+rx $(TARGET_RECOVERY_ROOT_OUT)/sbin
-	$(hide) sed -i 's/{themeversion}/5/g' $(_825X_RECOVERY_THEME)
-
-$(PRODUCT_OUT)/ramdisk-recovery.cpio: $(_825X_RECOVERY_SH)
-$(PRODUCT_OUT)/recovery.img: $(_825X_RECOVERY_SH)
-
 # With TARGET_PREBUILT_KERNEL there is no kernel DTS build, so neither the
 # DTBO consumed by recovery.img nor the one dtbo.img is packaged from is
 # produced. Feed all of them from the verified stock DTBO checked in here.
@@ -107,18 +90,6 @@ $(_825X_RAW_IMAGES): $(PRODUCT_OUT)/system.img $(PRODUCT_OUT)/vendor.img \
 	$(hide) touch $@
 
 bacon: $(_825X_RAW_IMAGES)
-
-# The build regenerates ramdisk-recovery.cpio from the staging tree after the
-# hook above runs, restoring the 0750 modes. Patch the final archive so the
-# shell user can traverse /sbin and run bash in TWRP.
-_825X_RECOVERY_CPIO_FIX := $(PRODUCT_OUT)/.recovery_cpio_fixed
-$(_825X_RECOVERY_CPIO_FIX): $(PRODUCT_OUT)/ramdisk-recovery.cpio
-	@echo "----- Patching recovery cpio /sbin modes -----"
-	$(hide) python3 $(_825X_PATH)/fix_recovery_cpio.py $<
-	$(hide) touch $@
-
-$(PRODUCT_OUT)/ramdisk-recovery.img: $(_825X_RECOVERY_CPIO_FIX)
-$(PRODUCT_OUT)/recovery.img: $(_825X_RECOVERY_CPIO_FIX)
 
 # ---------------------------------------------------------------------------
 # Stock vendor SELinux blobs.

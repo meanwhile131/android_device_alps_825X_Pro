@@ -1,6 +1,6 @@
 # The platform-only precompiled sepolicy has no domains for the stock vendor
-# HALs, so init refuses to start their own rc services ("Could not get process
-# context"). Start the ones needed for boot here with an explicit init context.
+# HALs, so they end up in the init domain. The audio and light HALs still fail
+# to start that way, hence the explicit copies below.
 service vendor_audio_hal_fix /vendor/bin/hw/android.hardware.audio@4.0-service-mediatek
     class hal
     user root
@@ -13,25 +13,12 @@ service vendor_light_hal_fix /vendor/bin/hw/android.hardware.light@2.0-service-m
     group root
     seclabel u:r:init:s0
 
-service vendor_wmt_loader_fix /vendor/bin/wmt_loader
-    class hal
-    user root
-    group root
-    seclabel u:r:init:s0
-    oneshot
-
-service vendor_wmt_launcher_fix /vendor/bin/wmt_launcher -p /vendor/firmware/
-    class hal
-    user root
-    group root
-    seclabel u:r:init:s0
-    oneshot
-
-service vendor_wifi_hal_fix /vendor/bin/hw/android.hardware.wifi@1.0-service-mediatek
-    class hal
-    user root
-    group root
-    seclabel u:r:init:s0
+# wmt_loader, wmt_launcher and the Wi-Fi HAL are already started by their
+# stock vendor rc files (init_connectivity.rc and the wifi HAL rc). A second
+# copy makes two clients download the combo firmware and power the chip at
+# once: the kernel then reports "cmd buf is occupied by (srh_rom_patch)" and
+# "wmt_core_stp_init: no hif info", STP never comes up and the BT HAL aborts
+# in TurnOn.
 
 service vendor_gnss_hal_fix /vendor/bin/hw/vendor.mediatek.hardware.gnss@1.1-service
     class hal
@@ -68,9 +55,6 @@ on post-fs-data
     mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
     start vendor_audio_hal_fix
     start vendor_light_hal_fix
-    start vendor_wmt_loader_fix
-    start vendor_wmt_launcher_fix
-    start vendor_wifi_hal_fix
     start vendor_gnss_hal_fix
     start vendor_power_hal_fix
     start vendor_nvram_daemon_fix

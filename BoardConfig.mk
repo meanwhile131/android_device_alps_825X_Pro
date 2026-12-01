@@ -60,7 +60,7 @@ TW_NO_SCREEN_BLANK := true
 # Kernel
 # The source-built kernel trips an EMI MPU violation during init on this board;
 # ship the stock kernel blob so boot.img/recovery.img built by `brunch` boot.
-TARGET_PREBUILT_KERNEL := device/alps/825X_Pro/prebuilts/kernel
+TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilts/kernel
 BOARD_BOOT_HEADER_VERSION := 1
 BOARD_KERNEL_BASE := 0x40078000
 # buildvariant=$(TARGET_BUILD_VARIANT) is appended by build/make/core/Makefile
@@ -89,7 +89,6 @@ TARGET_KERNEL_CONFIG := 825X_Pro_defconfig
 # Exact vendor GPL sources for this kernel are synced to kernel/alps/825X_Pro
 # (see .repo/local_manifests/ac8257_demo.xml). The defconfig is the stock
 # kernel's built-in IKCONFIG, so the source build matches the old prebuilt.
-TARGET_KERNEL_SOURCE := kernel/alps/825X_Pro
 TARGET_KERNEL_CLANG_COMPILE := true
 TARGET_KERNEL_CLANG_VERSION := 6.0.2
 TARGET_KERNEL_CROSS_COMPILE_PREFIX := aarch64-linux-android-

@@ -59,21 +59,6 @@ contexts and those stock vendor contexts, otherwise the MediaTek/AutoChips
 binaries get the generic `vendor_file` label, init cannot exec them and the
 device bootloops.
 
-## Verified Boot
-
-LK rejects a vbmeta signed with the AOSP test key unless verification is
-disabled, so `m vbmetaimage` / `m droid` builds
-`out/target/product/825X_Pro/vbmeta.img` with `SHA256_RSA2048` and flags 3
-(hashtree disabled, verification disabled). Flash it alongside the other
-images:
-
-```
-fastboot flash vbmeta out/target/product/825X_Pro/vbmeta.img
-```
-
-With verification disabled the built images need no AVB tail, so `system.img`,
-`vendor.img` and `recovery.img` can be flashed as produced by the build.
-
 ## Front-panel keys, backlight and power
 
 `mcu_keys` drains the stock MCU key queue and publishes the buttons through
