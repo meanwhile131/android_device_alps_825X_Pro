@@ -58,21 +58,6 @@ $(PRODUCT_OUT)/system.img: $(_825X_ODM_ETC)
 
 include $(call all-subdir-makefiles,$(LOCAL_PATH))
 
-# With TARGET_PREBUILT_KERNEL there is no kernel DTS build, so neither the
-# DTBO consumed by recovery.img nor the one dtbo.img is packaged from is
-# produced. Feed all of them from the verified stock DTBO checked in here.
-# dtbo.mk's mkdtimg rule would otherwise write a 32-byte empty table into
-# dtbo-pre.img when no kernel .dtbo files are found.
-_825X_DTBO_PREBUILT := $(DEVICE_PATH)/prebuilts/dtbo-pre.img
-$(PRODUCT_OUT)/dtbo-pre.img: $(_825X_DTBO_PREBUILT)
-	$(hide) cp $< $@
-
-$(BOARD_PREBUILT_DTBOIMAGE): $(_825X_DTBO_PREBUILT)
-	$(hide) mkdir -p $(dir $@)
-	$(hide) cp $< $@
-
-$(PRODUCT_OUT)/dtbo.img: $(BOARD_PREBUILT_DTBOIMAGE)
-
 # The build needs sparse system/vendor images for OTA generation, but this
 # host's fastboot fails while writing our sparse system.img. Convert the
 # installed images to raw ext4 at the end of bacon so `fastboot flashall`
@@ -144,22 +129,5 @@ $(_825X_FC_BIN): $(_825X_FC_TXT) $(HOST_OUT_EXECUTABLES)/fc_sort $(HOST_OUT_EXEC
 
 $(PRODUCT_OUT)/vendor.img: SELINUX_FC := $(_825X_FC_BIN)
 $(PRODUCT_OUT)/vendor.img: $(_825X_FC_BIN)
-
-# ---------------------------------------------------------------------------
-# vbmeta image
-#
-# LK refuses to boot our rebuilt images with an OEM-signed vbmeta, so ship a
-# test-key-signed vbmeta with verification disabled instead. Declaring the
-# standard target makes main.mk include it in droidcore and `m vbmetaimage`.
-# ---------------------------------------------------------------------------
-INSTALLED_VBMETAIMAGE_TARGET := $(PRODUCT_OUT)/vbmeta.img
-
-$(INSTALLED_VBMETAIMAGE_TARGET): $(AVBTOOL) $(BOARD_AVB_KEY_PATH)
-	@echo "----- Generating test-key vbmeta.img -----"
-	$(hide) python2 $(AVBTOOL) make_vbmeta_image \
-		--algorithm $(BOARD_AVB_ALGORITHM) \
-		--key $(BOARD_AVB_KEY_PATH) \
-		$(BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS) \
-		--output $@
 
 endif

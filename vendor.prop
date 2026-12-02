@@ -436,4 +436,4 @@ service.adb.tcp.port=5555
 vendor.connsys.driver.ready=no
 vendor.mtk.vdec.waitkeyframeforplay=1
 vendor.mtkcamapp.cshot.platform=-1
-
+# Power 1.0 HAL passthrough module

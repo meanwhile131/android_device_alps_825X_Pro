@@ -7,22 +7,6 @@
 #
 ```
 
-## Kernel
-
-`boot.img` and `recovery.img` are built with the stock kernel blob in
-`prebuilts/kernel` (the exact GPL `Image.gz-dtb` from the known-good boot
-image). The source-built kernel is not used: it trips an EMI MPU violation
-during init on this board. `TARGET_PREBUILT_KERNEL` selects the blob while
-`TARGET_KERNEL_SOURCE` is kept pointing at the GPL tree so Soong can generate
-kernel headers.
-
-The DTBO is shipped as `prebuilts/dtbo-pre.img`, the verified 43511-byte image
-from the stock `dtbo` partition. `vendor/lineage` uses it whenever the
-prebuilt-kernel path is selected, so no kernel DTS build is needed.
-
-The GPL sources are still synced to `kernel/alps/825X_Pro` by
-`.repo/local_manifests/ac8257_demo.xml` for header generation.
-
 ## Flashing
 
 `brunch 825X_Pro` produces a directly flashable image set. `bacon` converts

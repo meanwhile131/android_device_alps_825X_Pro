@@ -69,11 +69,10 @@ def find_port():
 
 def preloader_handshake():
     print(f"Waiting for MTK preloader {VID:04x}:{PID:04x} ... (plug in / power on)")
-    deadline = time.time() + 90
     seen = b""
     tries = 0
 
-    while time.time() < deadline:
+    while True:
         port = find_port()
         if not port:
             time.sleep(0.05)

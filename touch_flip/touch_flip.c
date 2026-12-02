@@ -62,7 +62,10 @@ static int open_touch(void) {
         snprintf(path, sizeof(path), DEV_INPUT "/%s", de->d_name);
         int f = open(path, O_RDWR);
         if (f < 0) continue;
-        if (ioctl(f, EVIOCGNAME(sizeof(name)), name) < 0) name[0] = '\0';
+        name[0] = '\0';
+        name[sizeof(name) - 1] = '\0';
+        if (ioctl(f, EVIOCGNAME(sizeof(name) - 1), name) < 0) name[0] = '\0';
+        name[sizeof(name) - 1] = '\0';
         if (strncmp(name, TOUCH_NAME, sizeof(name)) == 0) {
             fd = f;
             break;
@@ -74,7 +77,7 @@ static int open_touch(void) {
 }
 
 static int setup_uinput(int src, int max_x) {
-    int ufd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
+    int ufd = open("/dev/uinput", O_WRONLY);
     if (ufd < 0) {
         fprintf(stderr, "touch_flip: cannot open /dev/uinput: %s\n", strerror(errno));
         return -1;
@@ -110,6 +113,12 @@ static int setup_uinput(int src, int max_x) {
             perror("touch_flip: EVIOCGABS");
             goto fail;
         }
+        setup.absinfo.minimum = 0;
+        if (code == ABS_X || code == ABS_MT_POSITION_X) {
+            setup.absinfo.maximum = max_x;
+        } else if (code == ABS_Y || code == ABS_MT_POSITION_Y) {
+            setup.absinfo.maximum = SCREEN_Y_MAX;
+        }
         if (ioctl(ufd, UI_ABS_SETUP, &setup) < 0) {
             perror("touch_flip: UI_ABS_SETUP");
             goto fail;
@@ -134,12 +143,24 @@ static int setup_uinput(int src, int max_x) {
         goto fail;
     }
 
-    (void)max_x;
     return ufd;
 
 fail:
     close(ufd);
     return -1;
+}
+
+static int write_event(int ufd, const struct input_event *ev) {
+    for (;;) {
+        ssize_t n = write(ufd, ev, sizeof(*ev));
+        if (n == (ssize_t)sizeof(*ev)) return 0;
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0 && errno == EAGAIN) {
+            usleep(1000);
+            continue;
+        }
+        return -1;
+    }
 }
 
 int main(void) {
@@ -186,17 +207,24 @@ int main(void) {
         if (n == (ssize_t)sizeof(ev)) {
             if (ev.type == EV_ABS &&
                 (ev.code == ABS_X || ev.code == ABS_MT_POSITION_X)) {
-                if (xflip) ev.value = max_x - ev.value;
+                if (xflip) {
+                    ev.value = max_x - ev.value;
+                    if (ev.value < 0) ev.value = 0;
+                    if (ev.value > max_x) ev.value = max_x;
+                }
             } else if (ev.type == EV_ABS &&
                        (ev.code == ABS_Y || ev.code == ABS_MT_POSITION_Y)) {
                 ev.value = ev.value * SCREEN_Y_MAX / raw_y_max;
+                if (ev.value < 0) ev.value = 0;
                 if (ev.value > SCREEN_Y_MAX) ev.value = SCREEN_Y_MAX;
             }
-            if (write(ufd, &ev, sizeof(ev)) != (ssize_t)sizeof(ev)) {
+            if (write_event(ufd, &ev) != 0) {
                 perror("touch_flip: write uinput");
                 break;
             }
-        } else if (n < 0 && errno != EINTR) {
+        } else if (n < 0 && errno == EINTR) {
+            continue;
+        } else if (n < 0) {
             perror("touch_flip: read");
             break;
         }

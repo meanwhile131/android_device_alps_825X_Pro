@@ -1,6 +1,6 @@
 /dev/block/platform/bootdevice/by-name/system        /                         ext4     ro          wait,recoveryonly
 /dev/block/platform/bootdevice/by-name/vendor        /vendor                   ext4     ro          wait,recoveryonly
-/dev/block/platform/bootdevice/by-name/cache         /cache                    ext4     noatime,nosuid,nodev,noauto_da_alloc,discard      wait,check,formattable
+/dev/block/platform/bootdevice/by-name/cache         /cache                    ext4     noatime,nosuid,nodev,noauto_da_alloc,discard      wait,check,formattable,nofail
 /dev/block/platform/bootdevice/by-name/userdata      /data                     ext4     noatime,nosuid,nodev,noauto_da_alloc,errors=remount-ro,autoformat     wait,check,quota,reservedsize=128M,formattable,resize
 /dev/block/platform/bootdevice/by-name/protect1      /mnt/vendor/protect_f     ext4     noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable
 /dev/block/platform/bootdevice/by-name/protect2      /mnt/vendor/protect_s     ext4     noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable

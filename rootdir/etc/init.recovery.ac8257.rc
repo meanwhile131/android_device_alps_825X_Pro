@@ -29,15 +29,7 @@ on property:sys.usb.ffs.ready=1
     symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f1
     write /config/usb_gadget/g1/UDC "musb-hdrc"
 
-# Adjust the touch device's reported abs range before TWRP reads it, so the
-# built-in 90-degree touch mapping lands correctly with no TWRP source patch.
-service touch_abs /sbin/touch_abs
-    oneshot
-    seclabel u:r:recovery:s0
-    disabled
-
 on post-fs
-    start touch_abs
     # Support A/B feature for emmc boot region
     symlink /dev/block/sda /dev/block/mmcblk0boot0
     symlink /dev/block/sdb /dev/block/mmcblk0boot1
