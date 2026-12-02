@@ -45,6 +45,9 @@ TARGET_SCREEN_HEIGHT := 768
 # makes the UI upright; touch coordinates must be transposed to match.
 TW_ROTATION := 90
 
+# LineageOS recovery: rotate the UI 90 degrees clockwise to portrait.
+TARGET_RECOVERY_DEFAULT_ROTATION := ROTATION_RIGHT
+
 # Use TWRP's built-in transpose instead of a patch to minuitwrp. The
 # /sbin/touch_abs init service adjusts the evdev abs range so TWRP's generic
 # scaling produces the right coordinates for this panel.
@@ -60,17 +63,16 @@ TW_NO_SCREEN_BLANK := true
 # Kernel
 # The source-built kernel trips an EMI MPU violation during init on this board;
 # ship the stock kernel blob so boot.img/recovery.img built by `brunch` boot.
-TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilts/kernel
 BOARD_BOOT_HEADER_VERSION := 1
 BOARD_KERNEL_BASE := 0x40078000
 # buildvariant=$(TARGET_BUILD_VARIANT) is appended by build/make/core/Makefile
-# veritymode=disabled: our system.img has no AVB hashtree (sparse image), so
-# first-stage init must not try to set up dm-verity on it.
+# AVB is disabled via CONFIG_MTK_DM_VERITY_OFF and the vendor fstab "wait"
+# flag, so no androidboot.veritymode is needed.
 # Bring-up: the stock vendor CIL can't be combined with our platform CIL by
 # init's secilc (-N rejects its genfscon rules), so the platform-only
 # precompiled policy leaves vendor files unlabeled and HALs fail to start.
 # Boot permissive until a combined precompiled policy is generated.
-BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 androidboot.veritymode=disabled androidboot.selinux=permissive
+BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 androidboot.selinux=permissive
 BOARD_KERNEL_PAGESIZE := 2048
 BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
 # Load addresses must match stock: the decompressed kernel is ~27 MB and would
@@ -82,13 +84,20 @@ BOARD_MKBOOTIMG_ARGS += --tags_offset 0x07808000
 # Image.gz alone drops the appended ac8257.dtb from the kernel image; LK then
 # boots without a DTB and the panel never initializes.
 BOARD_KERNEL_IMAGE_NAME := Image.gz-dtb
-# TARGET_NEEDS_DTBOIMAGE below drives the DTBO partition and recovery DTBO.
-# BOARD_KERNEL_SEPARATED_DTBO would additionally enable dtbo.mk's kernel-DTS
-# generator, which writes a 32-byte empty table when the prebuilt kernel is used.
+# Stock DTBO (BOARD_PREBUILT_DTBOIMAGE below) drives the DTBO partition and
+# recovery DTBO. BOARD_KERNEL_SEPARATED_DTBO would additionally enable
+# dtbo.mk's kernel-DTS generator, which writes a 32-byte empty table when the
+# prebuilt kernel is used.
 TARGET_KERNEL_CONFIG := 825X_Pro_defconfig
 # Exact vendor GPL sources for this kernel are synced to kernel/alps/825X_Pro
 # (see .repo/local_manifests/ac8257_demo.xml). The defconfig is the stock
 # kernel's built-in IKCONFIG, so the source build matches the old prebuilt.
+TARGET_KERNEL_SOURCE := kernel/alps/825X_Pro
+# Source-built kernel (no prebuilt blob); disable symbol-version checking so
+# stock MediaTek connectivity modules load, and allow insmod -f forcing.
+KERNEL_CONFIG_OVERRIDE := CONFIG_MTK_DM_VERITY_OFF=y CONFIG_MODULE_FORCE_LOAD=y
+# Source-built kernel (no prebuilt blob); disable symbol-version checking so
+# the stock MediaTek connectivity modules load (see 825x_pro_overrides).
 TARGET_KERNEL_CLANG_COMPILE := true
 TARGET_KERNEL_CLANG_VERSION := 6.0.2
 TARGET_KERNEL_CROSS_COMPILE_PREFIX := aarch64-linux-android-
@@ -115,7 +124,9 @@ BOARD_VENDOR_KERNEL_MODULES := \
     vendor/alps/825X_Pro/proprietary/vendor/lib/modules/wmt_chrdev_wifi.ko \
     vendor/alps/825X_Pro/proprietary/vendor/lib/modules/wlan_drv_gen4m.ko \
     vendor/alps/825X_Pro/proprietary/vendor/lib/modules/gps_drv.ko \
-    vendor/alps/825X_Pro/proprietary/vendor/lib/modules/fmradio_drv.ko
+    vendor/alps/825X_Pro/proprietary/vendor/lib/modules/fmradio_drv.ko \
+    vendor/alps/825X_Pro/proprietary/vendor/lib/modules/fpsgo.ko \
+    vendor/alps/825X_Pro/proprietary/vendor/lib/modules/met.ko
 # lineage-sdk's Android.mk (droiddoc target lineage-api-stubs) still reads this
 # make variable, but it was left undefined when the platform library moved to
 # Android.bp. Without it the API-stub javadoc run lacks support-v7 preference,
@@ -134,9 +145,13 @@ lineage_sdk_LOCAL_JAVA_LIBRARIES := \
 # differences. Skip API checks for this local build.
 WITHOUT_CHECK_API := true
 
-# Use the verified stock DTBO (device Android.mk feeds it to the path kernel.mk
-# expects) for both the dtbo partition and recovery.img's recovery DTBO.
-TARGET_NEEDS_DTBOIMAGE := true
+# Match stock DTBO: ship the verified stock dtbo image for both the dtbo
+# partition and recovery.img's recovery DTBO, instead of source-building the
+# kernel `dtbo.img` (this GPL kernel has no such target). TARGET_NEEDS_DTBOIMAGE
+# is off so kernel.mk doesn't set BOARD_PREBUILT_DTBOIMAGE to a built path or
+# add a source `dtbo.img` rule.
+TARGET_NEEDS_DTBOIMAGE := false
+BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilts/dtbo-pre.img
 
 # Partitions
 # Vendor must be a separate partition: stock has /system/vendor -> /vendor and
@@ -173,10 +188,6 @@ TARGET_USES_MKE2FS := true
 # TWRP tried to open a file literally named "-" ("Problem opening - ...").
 # Install the real mksh into recovery as /sbin/sh instead.
 TWRP_REQUIRED_MODULES += sh
-
-# Recovery
-# TWRP is checked out at bootable/recovery (see the local manifest).
-RECOVERY_VARIANT := twrp
 
 # These TWRP features need Magisk's magiskboot/libresetprop from
 # external/magisk-prebuilt, which is not in this manifest. Without this the

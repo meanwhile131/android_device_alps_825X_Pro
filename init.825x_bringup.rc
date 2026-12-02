@@ -26,12 +26,6 @@ service vendor_gnss_hal_fix /vendor/bin/hw/vendor.mediatek.hardware.gnss@1.1-ser
     group root
     seclabel u:r:init:s0
 
-service vendor_power_hal_fix /vendor/bin/hw/android.hardware.power@1.0-service
-    class hal
-    user root
-    group root
-    seclabel u:r:init:s0
-
 # Sets vendor.service.nvram_init=Ready. The stock rc only starts this from
 # vold.decrypt triggers, which never fire on this FBE device; without it the
 # BT HAL spends 5 s waiting for NVRAM and trips the 4 s BLE start timeout.
@@ -56,7 +50,6 @@ on post-fs-data
     start vendor_audio_hal_fix
     start vendor_light_hal_fix
     start vendor_gnss_hal_fix
-    start vendor_power_hal_fix
     start vendor_nvram_daemon_fix
     start keystore
     start installd

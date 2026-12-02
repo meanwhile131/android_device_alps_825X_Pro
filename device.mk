@@ -72,6 +72,7 @@ PRODUCT_PACKAGES += \
     init.825x_keys.rc \
     touch_abs \
     touch_flip \
+    touch_flip_recovery \
 
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \
@@ -86,3 +87,4 @@ $(call inherit-product, vendor/alps/825X_Pro/825X_Pro-vendor.mk)
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.vendor.wlan.gen=gen4m \
     ro.lockscreen.disable.default=true
+PRODUCT_PACKAGES += android.hardware.power@1.0-impl

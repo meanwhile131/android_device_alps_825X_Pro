@@ -66,4 +66,4 @@ sys.ipo.disable=1
 sys.ipo.pwrdncap=2
 vendor.rild.libargs=-d /dev/ttyC0
 vendor.rild.libpath=mtk-ril.so
-
+ro.hardware.power=default
