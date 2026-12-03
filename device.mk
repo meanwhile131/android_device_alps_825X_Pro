@@ -23,7 +23,6 @@ PRODUCT_COPY_FILES += \
 # vendor-overrides/.
 PRODUCT_COPY_FILES += \
     device/alps/825X_Pro/vendor-overrides/etc/fstab.ac8257:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.ac8257 \
-    device/alps/825X_Pro/vendor-overrides/etc/qb_list.xml:$(TARGET_COPY_OUT_VENDOR)/etc/qb_list.xml \
     device/alps/825X_Pro/vendor-overrides/etc/init/android.hardware.bluetooth@1.0-service-mediatek.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.bluetooth@1.0-service-mediatek.rc \
     device/alps/825X_Pro/vendor-overrides/etc/init/android.hardware.wifi@1.0-service-mediatek.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.wifi@1.0-service-mediatek.rc \
     device/alps/825X_Pro/vendor-overrides/etc/init/init.wmt_drv.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.wmt_drv.rc \
