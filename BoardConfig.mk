@@ -68,10 +68,6 @@ BOARD_KERNEL_BASE := 0x40078000
 # buildvariant=$(TARGET_BUILD_VARIANT) is appended by build/make/core/Makefile
 # AVB is disabled via CONFIG_MTK_DM_VERITY_OFF and the vendor fstab "wait"
 # flag, so no androidboot.veritymode is needed.
-# Bring-up: the stock vendor CIL can't be combined with our platform CIL by
-# init's secilc (-N rejects its genfscon rules), so the platform-only
-# precompiled policy leaves vendor files unlabeled and HALs fail to start.
-# Boot permissive until a combined precompiled policy is generated.
 BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 androidboot.selinux=permissive
 BOARD_KERNEL_PAGESIZE := 2048
 BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
@@ -93,11 +89,8 @@ TARGET_KERNEL_CONFIG := 825X_Pro_defconfig
 # (see .repo/local_manifests/ac8257_demo.xml). The defconfig is the stock
 # kernel's built-in IKCONFIG, so the source build matches the old prebuilt.
 TARGET_KERNEL_SOURCE := kernel/alps/825X_Pro
-# Source-built kernel (no prebuilt blob); disable symbol-version checking so
-# stock MediaTek connectivity modules load, and allow insmod -f forcing.
-KERNEL_CONFIG_OVERRIDE := CONFIG_MTK_DM_VERITY_OFF=y CONFIG_MODULE_FORCE_LOAD=y
-# Source-built kernel (no prebuilt blob); disable symbol-version checking so
-# the stock MediaTek connectivity modules load (see 825x_pro_overrides).
+# Source-built kernel (no prebuilt blob). CONFIG_MTK_DM_VERITY_OFF and
+# CONFIG_MODULE_FORCE_LOAD are set in kernel/alps/825X_Pro 825X_Pro_defconfig.
 TARGET_KERNEL_CLANG_COMPILE := true
 TARGET_KERNEL_CLANG_VERSION := 6.0.2
 TARGET_KERNEL_CROSS_COMPILE_PREFIX := aarch64-linux-android-
@@ -127,6 +120,15 @@ BOARD_VENDOR_KERNEL_MODULES := \
     vendor/alps/825X_Pro/proprietary/vendor/lib/modules/fmradio_drv.ko \
     vendor/alps/825X_Pro/proprietary/vendor/lib/modules/fpsgo.ko \
     vendor/alps/825X_Pro/proprietary/vendor/lib/modules/met.ko
+
+# Match stock DTBO: ship the verified stock dtbo image for both the dtbo
+# partition and recovery.img's recovery DTBO, instead of source-building the
+# kernel `dtbo.img` (this GPL kernel has no such target). TARGET_NEEDS_DTBOIMAGE
+# is off so kernel.mk doesn't set BOARD_PREBUILT_DTBOIMAGE to a built path or
+# add a source `dtbo.img` rule.
+TARGET_NEEDS_DTBOIMAGE := false
+BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilts/dtbo-pre.img
+
 # lineage-sdk's Android.mk (droiddoc target lineage-api-stubs) still reads this
 # make variable, but it was left undefined when the platform library moved to
 # Android.bp. Without it the API-stub javadoc run lacks support-v7 preference,
@@ -144,14 +146,6 @@ lineage_sdk_LOCAL_JAVA_LIBRARIES := \
 # from different vintages, so checkpublicapi-lineage always reports false
 # differences. Skip API checks for this local build.
 WITHOUT_CHECK_API := true
-
-# Match stock DTBO: ship the verified stock dtbo image for both the dtbo
-# partition and recovery.img's recovery DTBO, instead of source-building the
-# kernel `dtbo.img` (this GPL kernel has no such target). TARGET_NEEDS_DTBOIMAGE
-# is off so kernel.mk doesn't set BOARD_PREBUILT_DTBOIMAGE to a built path or
-# add a source `dtbo.img` rule.
-TARGET_NEEDS_DTBOIMAGE := false
-BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilts/dtbo-pre.img
 
 # Partitions
 # Vendor must be a separate partition: stock has /system/vendor -> /vendor and
@@ -212,15 +206,6 @@ VENDOR_SECURITY_PATCH := 2019-10-05
 
 # Recovery needs adb without an authorization dialog (no volume keys)
 WITH_ADB_INSECURE := true
-
-# Verified Boot
-# LK rejects an OEM-signed vbmeta when our rebuilt images are verified against
-# it, so build one signed with the AOSP test key and flags 3 (hashtree and
-# verification disabled). Keep AVB off for the individual images.
-BOARD_AVB_ENABLE := false
-BOARD_AVB_ALGORITHM := SHA256_RSA2048
-BOARD_AVB_KEY_PATH := external/avb/test/data/testkey_rsa2048.pem
-BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3
 
 # SELinux: label /file_contexts.bin in the system_root_image
 BOARD_PLAT_PRIVATE_SEPOLICY_DIR += $(DEVICE_PATH)/sepolicy

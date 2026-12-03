@@ -1,0 +1,12 @@
+[
+  {
+    "repository": "android_vendor_alps_825X_Pro",
+    "target_path": "vendor/alps/825X_Pro",
+    "branch": "lineage-16.0"
+  },
+  {
+    "repository": "android_kernel_alps_825X_Pro",
+    "target_path": "kernel/alps/825X_Pro",
+    "branch": "lineage-16.0"
+  }
+]

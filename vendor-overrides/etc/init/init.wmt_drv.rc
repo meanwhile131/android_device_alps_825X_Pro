@@ -1,0 +1,2 @@
+on boot
+    insmod -f /vendor/lib/modules/wmt_drv.ko
