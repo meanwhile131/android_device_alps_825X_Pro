@@ -72,12 +72,14 @@ struct key_map {
 
 static struct key_map key_map[] = {
     /* front panel, panel-key codes */
-    { "menu",   0x008, KEY_MENU },        /* PKEY_MENU / MENU */
+    /* NOTE: Android Generic.kl maps Linux 102 (KEY_HOME) to MOVE_HOME, but
+     * Linux 172 (KEY_HOMEPAGE) to Android HOME. Use 172 for "go home screen". */
+    { "menu",   0x008, KEY_HOMEPAGE },    /* PKEY_MENU / MENU -> home screen */
     { "phone",  0x017, KEY_PHONE },        /* PKEY_BT / PHONE */
     { "phone",  0x01d, KEY_PHONE },        /* PKEY_TELCALLON */
     { "phone",  0x01e, KEY_PHONE },        /* PKEY_TELCALLOF */
     { "back",   0x016, KEY_BACK },        /* PKEY_RETURN / BACK */
-    { "navi",   0x00b, KEY_HOMEPAGE },    /* PKEY_NAVI */
+    { "navi",   0x00b, KEY_WWW },         /* PKEY_NAVI -> navigator app (configurable via navi_app prop) */
     { "music",  0x01c, KEY_MEDIA },       /* PKEY_MEDIA / MUSIC */
     { "mode",   0x00a, KEY_CONFIG },      /* PKEY_MODE */
     { "band",   0x02b, KEY_NEXTSONG },    /* PKEY_RADIO_BAND */
@@ -94,12 +96,12 @@ static struct key_map key_map[] = {
     { "power",  0x301, KEY_POWER },       /* SKEY_POWEWR_1 */
 
     /* remote/rotary-key codes used by the same panel */
-    { "menu",   0x103, KEY_MENU },        /* RKEY_MENU */
+    { "menu",   0x103, KEY_HOMEPAGE },    /* RKEY_MENU -> home screen */
     { "phone",  0x151, KEY_PHONE },        /* RKEY_BT */
     { "phone",  0x111, KEY_PHONE },        /* RKEY_TELCALLON */
     { "phone",  0x112, KEY_PHONE },        /* RKEY_TELCALLOF */
     { "back",   0x110, KEY_BACK },        /* RKEY_RETURN */
-    { "navi",   0x106, KEY_HOMEPAGE },    /* RKEY_NAVI */
+    { "navi",   0x106, KEY_WWW },         /* RKEY_NAVI -> navigator app (configurable via navi_app prop) */
     { "mode",   0x105, KEY_CONFIG },      /* RKEY_MODE */
     { "band",   0x107, KEY_NEXTSONG },    /* RKEY_BAND */
     { "sel",    0x137, KEY_ENTER },       /* RKEY_MEDIA_SEL */
@@ -140,7 +142,7 @@ static void apply_properties(void) {
         char name[96];
         snprintf(name, sizeof(name), "persist.mcu_keys.%s", key_map[i].name);
         int value = prop_int(name, -1);
-        if (value != -1) {
+        if (value != -1 && value != key_map[i].keycode) {
             key_map[i].keycode = value;
             ALOGI("key 0x%03x (%s) -> %d (property)", key_map[i].mcu_code,
                   key_map[i].name, value);
@@ -239,10 +241,41 @@ static void write_boot_state(const char *state) {
     close(fd);
 }
 
+static void launch_app(const char *spec) {
+    char cmd[256];
+    /* spec can be "pkg/activity" (component) or "pkg" (launcher intent). */
+    if (strchr(spec, '/')) {
+        snprintf(cmd, sizeof(cmd),
+                 "/system/bin/am start --user 0 -n %s >/dev/null 2>&1 &", spec);
+    } else {
+        snprintf(cmd, sizeof(cmd),
+                 "/system/bin/monkey --pct-syskeys 0 -p %s -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 &",
+                 spec);
+    }
+    ALOGI("launch app: %s", cmd);
+    int rc = system(cmd);
+    if (rc != 0) ALOGE("launch app failed rc=%d", rc);
+}
+
 static void handle_key(int fd, int mcu_code, const char *kind) {
     if (mcu_code == 0 || mcu_code == 0x51) return; /* 0x51 = held/repeat sentinel */
     for (size_t i = 0; i < sizeof(key_map) / sizeof(key_map[0]); i++) {
         if (key_map[i].mcu_code != mcu_code) continue;
+
+        /* Per-key app override: persist.mcu_keys.<name>_app=<pkg[/activity]> */
+        char app_prop[96];
+        char app[128];
+        snprintf(app_prop, sizeof(app_prop), "persist.mcu_keys.%s_app", key_map[i].name);
+        int n = __system_property_get(app_prop, app);
+        if (n > 0) {
+            app[n] = '\0';
+            ALOGI("%s key 0x%03x (%s) -> app %s", kind, mcu_code,
+                  key_map[i].name, app);
+            wake_backlight();
+            launch_app(app);
+            return;
+        }
+
         int code = key_map[i].keycode;
         if (code <= 0 || code >= KEY_MAX) return;
         ALOGI("%s key 0x%03x -> Linux key %d (%s)", kind, mcu_code, code,
@@ -352,6 +385,8 @@ int main(void) {
         handle_key(fd, mcu_get_rkey(), "R");
         handle_key(fd, mcu_get_ekey(), "E");
         handle_key(fd, mcu_get_skey(), "S");
+        /* Re-read keycode overrides periodically so changes apply without restart. */
+        if (ticks % 100 == 0) apply_properties();
         usleep(50000);
     }
 
