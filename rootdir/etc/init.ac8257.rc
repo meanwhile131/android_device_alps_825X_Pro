@@ -25,8 +25,6 @@ on early-init
 
 on init
     # ---------------------- cxj add ------------------------
-    update
-
     setprop ro.config.notification_sound unknown
     setprop vendor.audiohal.resource.extdac.support 1
     setprop ro.build.fingerprint alps/full_evb3561sv_w_65_m0/evb3561sv_w_65_m0:6.0/MRA58K/1564481527:userdebug/test-keys
@@ -143,19 +141,9 @@ on fs
     mkdir /mnt/media_rw/internal_sdcard 0777 root root
     write /sys/kernel/debug/tracing/trace_marker "B|1|Mount"
     mount_all /vendor/etc/fstab.ac8257
-    exec /system/bin/tune2fs -O has_journal -u 10010 -r 4096 /dev/block/platform/bootdevice/by-name/userdata
     write /sys/kernel/debug/tracing/trace_marker "E"
     write /proc/bootprof "INIT:Mount_END"
     write /sys/kernel/debug/mmc0/sw_wp_en  1
-
-    #--------------------------------------------------------------------
-    # cxj add for clean data when update system image
-    updateClean
-    #--------------------------------------------------------------------
-
-on fs
-
-   mount iso9660 loop@/vendor/etc/iAmCdRom.iso /mnt/cd-rom ro
 
 on post-fs
     write /proc/bootprof "INIT:post-fs"
