@@ -1,0 +1,27 @@
+# VoLTE/MAL services started by the stock vendor init scripts. The vendor
+# partition ships a complete vendor policy, but the precompiled policy we boot
+# is built only from the local vendor sources, so these domains are otherwise
+# undefined and init refuses to start the services ("Could not get process
+# context"). volte_imcb creates the /dev/radio/ptty*ims nodes the RIL connects
+# to; without them the RIL never dispatches requests. Keep the domains
+# permissive until the stock allow rules are available.
+
+type volte_imcb, domain;
+type volte_imcb_exec, exec_type, file_type, vendor_file_type;
+init_daemon_domain(volte_imcb)
+permissive volte_imcb;
+
+type volte_imsm_93, domain;
+type volte_imsm_93_exec, exec_type, file_type, vendor_file_type;
+init_daemon_domain(volte_imsm_93)
+permissive volte_imsm_93;
+
+type volte_ua, domain;
+type volte_ua_exec, exec_type, file_type, vendor_file_type;
+init_daemon_domain(volte_ua)
+permissive volte_ua;
+
+type volte_stack, domain;
+type volte_stack_exec, exec_type, file_type, vendor_file_type;
+init_daemon_domain(volte_stack)
+permissive volte_stack;

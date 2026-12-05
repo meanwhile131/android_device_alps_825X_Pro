@@ -29,10 +29,10 @@ TARGET_NO_BOOTLOADER := true
 
 # Display
 # The LCD is physically mounted 90 degrees relative to the framebuffer.
-# Together with user_rotation=1 (default in the SettingsProvider overlay),
-# SF_PRIMARY_DISPLAY_ORIENTATION=180 makes the portrait panel draw upright.
-# The boot animation frames are pre-rotated separately to match.
-SF_PRIMARY_DISPLAY_ORIENTATION := 180
+# SF_PRIMARY_DISPLAY_ORIENTATION=90 makes the portrait panel the natural
+# (rotation 0) orientation so boot animation and "Loading Android" are
+# upright without relying on user_rotation.
+SF_PRIMARY_DISPLAY_ORIENTATION := 90
 
 # The live mtkfb framebuffer reports 1024x768 (fb0/modes), not the panel's
 # 720x1280 touch resolution in the DTBO. Match the framebuffer so TWRP picks
@@ -146,6 +146,16 @@ lineage_sdk_LOCAL_JAVA_LIBRARIES := \
 # from different vintages, so checkpublicapi-lineage always reports false
 # differences. Skip API checks for this local build.
 WITHOUT_CHECK_API := true
+
+# Dex preopt
+# userdebug builds only preopt the boot image and system server by default,
+# which leaves every preinstalled app to be compiled by dex2oat during the
+# first boot (454 s of UpdatePackagesIfNeeded, see BOOT_TIME.md). Preopt all
+# system apps at build time with the default quicken filter instead; combined
+# with pm.dexopt.first-boot=quicken they are accepted as up to date and the
+# first boot does no dexopt. system.img grows by the dex size of those apps
+# (~150 MB of the ~700 MB free in the 2 GiB partition).
+WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := false
 
 # Partitions
 # Vendor must be a separate partition: stock has /system/vendor -> /vendor and

@@ -3,6 +3,9 @@ ro.audio.silent=0
 
 # Display
 # The panel is physically rotated 90 degrees relative to the framebuffer.
+# ro.sf.hwrotation is legacy and ignored by current SurfaceFlinger; rotation
+# is configured through SF_PRIMARY_DISPLAY_ORIENTATION (BoardConfig.mk) and
+# def_user_rotation (SettingsProvider overlay).
 ro.opengles.version=196610
 ro.sf.hwrotation=90
 persist.sf.hwrotation=90
@@ -23,11 +26,25 @@ dalvik.vm.heapstartsize=8m
 # Dexopt
 # The platform default speed-profile filter degrades to "quicken" when an APK
 # has no dex metadata profile, which leaves ART verifying dex on every startup.
-# Use full AOT compilation instead; installs take longer but launches do not.
+# Use full AOT compilation for installs and background dexopt; launches stay
+# fast without paying for it at boot.
+#
+# first-boot and boot must not use "speed": with speed the first boot spent
+# 454 s in UpdatePackagesIfNeeded compiling every preinstalled package (see
+# BOOT_TIME.md), while the system image already carries quicken oat files for
+# them (WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := false). quicken
+# matches those, so the first boot skips dexopt entirely, and BackgroundDexOpt
+# recompiles with bg-dexopt=speed once the device is idle.
 pm.dexopt.install=speed
 pm.dexopt.bg-dexopt=speed
-pm.dexopt.first-boot=speed
-pm.dexopt.boot=speed
+pm.dexopt.first-boot=quicken
+pm.dexopt.boot=quicken
+
+# USB / adb
+# Keep this out of an init action: setting it from `on init` makes
+# lineage-adb.rc restart adbd before post-fs mounts functionfs, so adbd misses
+# /dev/usb-ffs/adb/ep0 and never initializes USB.
+service.adb.tcp.port=5555
 
 # Miscellaneous
 dalvik.vm.lockprof.threshold=500
@@ -64,6 +81,5 @@ ro.sys.usb.storage.type=mtp
 ro.zygote.preload.enable=0
 sys.ipo.disable=1
 sys.ipo.pwrdncap=2
-vendor.rild.libargs=-d /dev/ttyC0
-vendor.rild.libpath=mtk-ril.so
+vendor.rild.libpath=libmtk-ril.so
 ro.hardware.power=default

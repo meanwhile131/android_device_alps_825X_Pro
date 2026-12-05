@@ -27,7 +27,6 @@ on init
     # ---------------------- cxj add ------------------------
     update
 
-    setprop service.adb.tcp.port 5555
     setprop ro.config.notification_sound unknown
     setprop vendor.audiohal.resource.extdac.support 1
     setprop ro.build.fingerprint alps/full_evb3561sv_w_65_m0/evb3561sv_w_65_m0:6.0/MRA58K/1564481527:userdebug/test-keys
@@ -271,8 +270,9 @@ on post-fs-data
     #give system access to rfkill device node
     chmod 0660 /dev/rfkill
 
-    # create for muxd pts device node , to operate without root
-    mkdir /dev/radio 0770 radio radio
+    # muxd pts device nodes and the IMS ptty*ims nodes. volte_imcb drops to
+    # uid system, so it must own the directory; rild accesses it via radio.
+    mkdir /dev/radio 0770 system radio
 
     mkdir /data/drm/wv 0770 drm system
 

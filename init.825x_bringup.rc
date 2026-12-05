@@ -35,15 +35,17 @@ service vendor_nvram_daemon_fix /vendor/bin/nvram_daemon
     seclabel u:r:init:s0
     oneshot
 
-service vendor_ril_fix /vendor/bin/hw/mtkfusionrild -l libmtk-ril.so
-    class hal
-    user root
-    group root radio
-    seclabel u:r:init:s0
-    socket rild-oem stream 660 radio system
-    socket rild-atci stream 660 root radio
+# The CCCI services, the GSM 07.10 mux and rild are started by their stock
+# vendor rc files: class core starts ccci_mdinit/ccci_fsd/ccci_rpcd after all
+# post-fs-data actions, ccci_mdinit brings up the modem and starts the mux,
+# and the mux sets vendor.ril.mtk=1 which starts vendor.ril-daemon-mtk. The
+# missing CCCI domains are declared in sepolicy/vendor/ccci.te.
 
 on post-fs-data
+    # Owner system: volte_imcb drops to uid system and creates the ptty*ims
+    # nodes. Group radio: rild and muxd access the nodes.
+    mkdir /dev/radio 0770 system radio
+    mkdir /data/vendor/radio 0771 radio radio
     mkdir /data/vendor/wifi 0770 wifi wifi
     mkdir /data/vendor/wifi/wpa 0770 wifi wifi
     mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
@@ -61,6 +63,16 @@ on post-fs-data
     start media
     start cameraserver
     start mediaextractor
-    start vendor_ril_fix
     start mcu_keys
+
+# The proprietary camerahalserver (MtkCam) spins in main() polling
+# runtime.arm2.finish every 50 us, logging "runtime.arm2.finish is n",
+# before registering android.hardware.camera.provider, until it reads "y".
+# On stock, vendor.autochips.hardware.backcar@1.0-service sets it once the
+# ARM2 backcar app is up; here nothing reliably does (backcar_daemon cannot
+# open /dev/backcardrv), so camerahalserver burns ~20% CPU forever. The main
+# camera path does not depend on ARM2/backcar, so mark ARM2 ready. on boot
+# runs before class_start main, so camerahalserver never enters the spin.
+on boot
+    setprop runtime.arm2.finish y
 

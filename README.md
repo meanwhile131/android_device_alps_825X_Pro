@@ -81,3 +81,13 @@ Use `persist.mcu_keys.power=<linux keycode>` to remap or disable it (0), and
 port to USB **device** mode ("This device" in Settings), which is what makes
 adb work. The conflicting `data_role host` writes were removed from
 `init.ac8257.rc` and `init.ac8257.usb.rc`.
+
+On this MediaTek `musb-hdrc` dual-role port a boot-time race can leave the
+controller in host mode, or the `persist.sys.usb.config` ordering in stock
+`/init.usb.rc` can miss applying adb on a cold boot, making USB adb
+intermittently dead until reboot. `init.825x_usb.rc` therefore re-asserts
+`data_role device` and `sys.usb.config adb` (and `persist.sys.usb.config
+adb`, `sys.usb.configfs 1`) at `on boot`, again once `sys.usb.configfs=1`,
+and again when `sys.usb.config=adb`; re-asserting device mode is a no-op
+when the controller is already in device mode.
+

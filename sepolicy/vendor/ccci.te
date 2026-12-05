@@ -1,0 +1,36 @@
+# CCCI/GSM 07.10 domains referenced by the stock vendor init scripts and file
+# contexts. We boot a precompiled policy built from this tree instead of the
+# one shipped on the vendor partition, so these types are otherwise undefined
+# and init refuses to start the services ("Could not get process context").
+# The stock allow rules are not available; keep the domains permissive until
+# they are written.
+
+type ccci_fsd, domain;
+type ccci_fsd_exec, exec_type, file_type, vendor_file_type;
+init_daemon_domain(ccci_fsd)
+permissive ccci_fsd;
+
+type ccci_mdinit, domain;
+type ccci_mdinit_exec, exec_type, file_type, vendor_file_type;
+init_daemon_domain(ccci_mdinit)
+permissive ccci_mdinit;
+
+type ccci_rpcd, domain;
+type ccci_rpcd_exec, exec_type, file_type, vendor_file_type;
+init_daemon_domain(ccci_rpcd)
+permissive ccci_rpcd;
+
+type gsm0710muxd, domain;
+type gsm0710muxd_exec, exec_type, file_type, vendor_file_type;
+init_daemon_domain(gsm0710muxd)
+permissive gsm0710muxd;
+
+# Device nodes, sockets and data files labeled by the stock vendor
+# file_contexts.
+type ccci_cfg_file, file_type;
+type ccci_device, dev_type;
+type ccci_monitor_device, dev_type;
+type gsm0710muxd_device, dev_type;
+type rild_atci_socket, file_type;
+type rild_oem_socket, file_type;
+type volte_imsvt1_socket, file_type;

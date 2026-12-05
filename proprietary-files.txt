@@ -201,7 +201,7 @@ vendor/etc/smartpa_param/rt_device.xml
 
 # Bluetooth
 vendor/bin/hw/android.hardware.bluetooth@1.0-service-mediatek
-# 825X_Pro: not pulled from stock; locally modified copy shipped from device/alps/825X_Pro/vendor-overrides/ (see device.mk). vendor/etc/init/android.hardware.bluetooth@1.0-service-mediatek.rc
+vendor/etc/init/android.hardware.bluetooth@1.0-service-mediatek.rc
 vendor/lib64/libbluetooth_mtk.so
 vendor/lib64/libbt-vendor.so
 
@@ -405,9 +405,6 @@ vendor/lib64/vendor.mediatek.hardware.power@1.1.so
 vendor/bin/hw/android.hardware.cas@1.0-service
 vendor/etc/init/android.hardware.cas@1.0-service.rc
 
-# Configstore
-vendor/bin/hw/android.hardware.configstore@1.1-service
-vendor/etc/init/android.hardware.configstore@1.1-service.rc
 vendor/lib64/libhwminijail.so
 
 # Display
@@ -761,8 +758,8 @@ vendor/bin/wlan_assistant
 vendor/bin/wmt_launcher
 vendor/bin/wmt_loader
 vendor/bin/wpa_cli
-# 825X_Pro: not pulled from stock; locally modified copy shipped from device/alps/825X_Pro/vendor-overrides/ (see device.mk). vendor/etc/init/android.hardware.wifi@1.0-service-mediatek.rc
-# 825X_Pro: not pulled from stock; locally modified copy shipped from device/alps/825X_Pro/vendor-overrides/ (see device.mk). vendor/etc/init/init.wlan_drv.rc
+vendor/etc/init/android.hardware.wifi@1.0-service-mediatek.rc
+vendor/etc/init/init.wlan_drv.rc
 vendor/etc/init/wlan_assistant.rc
 vendor/lib64/libkeystore-engine-wifi-hidl.so
 vendor/lib64/libkeystore-wifi-hidl.so
@@ -841,7 +838,7 @@ vendor/etc/init/chg_mcu_val.rc
 vendor/etc/init/einfov.rc
 vendor/etc/init/em_hidl_user.rc
 vendor/etc/init/hostapd.android.rc
-# 825X_Pro: not pulled from stock; locally modified copy shipped from device/alps/825X_Pro/vendor-overrides/ (see device.mk). vendor/etc/init/init.bt_drv.rc
+vendor/etc/init/init.bt_drv.rc
 vendor/etc/init/init.fmradio_drv.rc
 vendor/etc/init/init.gps_drv.rc
 vendor/etc/init/init.thermal.rc
@@ -849,8 +846,8 @@ vendor/etc/init/init.thermal_manager.rc
 vendor/etc/init/init.thermalloadalgod.rc
 vendor/etc/init/init.vtservice.rc
 vendor/etc/init/init.wfca.rc
-# 825X_Pro: not pulled from stock; locally modified copy shipped from device/alps/825X_Pro/vendor-overrides/ (see device.mk). vendor/etc/init/init.wmt_drv.rc
-# 825X_Pro: not pulled from stock; locally modified copy shipped from device/alps/825X_Pro/vendor-overrides/ (see device.mk). vendor/etc/init/init_connectivity.rc
+vendor/etc/init/init.wmt_drv.rc
+vendor/etc/init/init_connectivity.rc
 vendor/etc/init/lbs_hidl_service.rc
 vendor/etc/init/loghidlvendorservice.rc
 vendor/etc/init/muxreport.rc
@@ -889,7 +886,6 @@ vendor/etc/ipsec/ipsec.d/cacerts/thawte.der
 vendor/etc/ipsec/ssl/openssl.cnf
 vendor/etc/ipsec/ipsec.conf
 vendor/etc/ipsec/strongswan.conf
-vendor/etc/seccomp_policy/configstore@1.1.policy
 vendor/etc/seccomp_policy/mediaextractor.policy
 vendor/etc/security/cacerts_supl/lab/18dc3a8d.0
 vendor/etc/security/cacerts_supl/lab/1bc5ca0c.0
@@ -932,7 +928,7 @@ vendor/etc/ecc_list_OP09.xml
 vendor/etc/ecc_list_OP12.xml
 vendor/etc/ecc_list_OP17.xml
 vendor/etc/ecc_list_OP18.xml
-# 825X_Pro: not pulled from stock; locally modified copy shipped from device/alps/825X_Pro/vendor-overrides/ (see device.mk). vendor/etc/fstab.ac8257
+vendor/etc/fstab.ac8257
 vendor/etc/fstab.enableswap
 vendor/etc/fstb.cfg
 vendor/etc/fteh.cfg
@@ -943,7 +939,7 @@ vendor/etc/power_whitelist_cfg.xml
 vendor/etc/powercontable.cfg
 vendor/etc/powerscntbl.cfg
 vendor/etc/public.libraries.txt
-# 825X_Pro: not pulled from stock; locally modified copy shipped from device/alps/825X_Pro/vendor-overrides/ (see device.mk). vendor/etc/qb_list.xml
+# 825X_Pro: not pulled from stock and not shipped. vendor/etc/qb_list.xml
 vendor/etc/resolution_tuner_app_list.xml
 vendor/etc/slp_conf
 vendor/etc/smsdbvisitor.xml

@@ -1,10 +1,10 @@
 /*
- * 825X_Pro: mirror the touchscreen X axis for Android.
+ * 825X_Pro: rotate the touchscreen to match the portrait display.
  *
- * The panel's reported X axis runs opposite to the UI. There is no driver
- * sysfs knob for this on the stock kernel, so grab the physical mtk-tpd
- * evdev node early in boot and republish the events through uinput with
- * ABS_X / ABS_MT_POSITION_X mirrored around the reported maximum.
+ * The panel is physically mounted 90 degrees relative to the framebuffer and
+ * SF_PRIMARY_DISPLAY_ORIENTATION=90 makes portrait the natural (rotation 0)
+ * orientation. The raw touch reports landscape coordinates (X 0..max_x,
+ * Y 0..raw_y_max), so swap and scale axes to the 768x1024 portrait display.
  */
 
 #include <errno.h>
@@ -23,11 +23,10 @@
 #define DEV_INPUT "/dev/input"
 #define TOUCH_NAME "mtk-tpd"
 
-/* The panel's usable Y span ends somewhere before the reported max 768;
- * scale raw Y onto the full 768-high framebuffer. Tunable at runtime via
- * persist.touch.raw_ymax (and raw_xmax / xflip), so calibration doesn't need
- * a rebuild. */
-#define SCREEN_Y_MAX 767
+/* Portrait display dimensions (after SF_PRIMARY_DISPLAY_ORIENTATION=90). */
+#define SCREEN_X_MAX 767
+#define SCREEN_Y_MAX 1023
+
 extern int __system_property_get(const char *name, char *value);
 
 static int prop_int(const char *name, int def) {
@@ -76,7 +75,7 @@ static int open_touch(void) {
     return fd;
 }
 
-static int setup_uinput(int src, int max_x) {
+static int setup_uinput(int src, int disp_max_x, int disp_max_y) {
     int ufd = open("/dev/uinput", O_WRONLY);
     if (ufd < 0) {
         fprintf(stderr, "touch_flip: cannot open /dev/uinput: %s\n", strerror(errno));
@@ -115,9 +114,9 @@ static int setup_uinput(int src, int max_x) {
         }
         setup.absinfo.minimum = 0;
         if (code == ABS_X || code == ABS_MT_POSITION_X) {
-            setup.absinfo.maximum = max_x;
+            setup.absinfo.maximum = disp_max_x;
         } else if (code == ABS_Y || code == ABS_MT_POSITION_Y) {
-            setup.absinfo.maximum = SCREEN_Y_MAX;
+            setup.absinfo.maximum = disp_max_y;
         }
         if (ioctl(ufd, UI_ABS_SETUP, &setup) < 0) {
             perror("touch_flip: UI_ABS_SETUP");
@@ -129,7 +128,7 @@ static int setup_uinput(int src, int max_x) {
 
     struct uinput_setup usetup;
     memset(&usetup, 0, sizeof(usetup));
-    snprintf(usetup.name, UINPUT_MAX_NAME_SIZE, "825X_Pro Touch (X flipped)");
+    snprintf(usetup.name, UINPUT_MAX_NAME_SIZE, "825X_Pro Touch (rotated)");
     usetup.id.bustype = BUS_HOST;
     usetup.id.vendor = 0x8257;
     usetup.id.product = 0x8257;
@@ -185,21 +184,26 @@ int main(void) {
     }
     int max_x = prop_int("persist.touch.raw_xmax", xinfo.maximum);
     int raw_y_max = prop_int("persist.touch.raw_ymax", 607);
-    int xflip = prop_int("persist.touch.xflip", 1);
-    fprintf(stderr, "touch_flip: xmax=%d ymax=%d xflip=%d\n", max_x, raw_y_max, xflip);
+    /* xflip inverts raw X (becomes display Y after swap). Default 0: swipe left
+     * on the panel maps to swipe up on the portrait display. */
+    int xflip = prop_int("persist.touch.xflip", 0);
+    /* yflip inverts raw Y (becomes display X after swap). */
+    int yflip = prop_int("persist.touch.yflip", 0);
+    fprintf(stderr, "touch_flip: raw_xmax=%d raw_ymax=%d xflip=%d yflip=%d (portrait %dx%d)\n",
+            max_x, raw_y_max, xflip, yflip, SCREEN_X_MAX + 1, SCREEN_Y_MAX + 1);
 
     if (ioctl(src, EVIOCGRAB, 1) < 0) {
         perror("touch_flip: EVIOCGRAB");
         return 1;
     }
 
-    int ufd = setup_uinput(src, max_x);
+    int ufd = setup_uinput(src, SCREEN_X_MAX, SCREEN_Y_MAX);
     if (ufd < 0) {
         ioctl(src, EVIOCGRAB, 0);
         return 1;
     }
 
-    fprintf(stderr, "touch_flip: mirroring %s X 0..%d\n", TOUCH_NAME, max_x);
+    fprintf(stderr, "touch_flip: rotating %s to portrait\n", TOUCH_NAME);
 
     struct input_event ev;
     while (running) {
@@ -207,16 +211,22 @@ int main(void) {
         if (n == (ssize_t)sizeof(ev)) {
             if (ev.type == EV_ABS &&
                 (ev.code == ABS_X || ev.code == ABS_MT_POSITION_X)) {
-                if (xflip) {
-                    ev.value = max_x - ev.value;
-                    if (ev.value < 0) ev.value = 0;
-                    if (ev.value > max_x) ev.value = max_x;
-                }
+                /* raw X -> display Y */
+                int v = ev.value;
+                if (xflip) v = max_x - v;
+                if (v < 0) v = 0;
+                if (v > max_x) v = max_x;
+                ev.code = (ev.code == ABS_X) ? ABS_Y : ABS_MT_POSITION_Y;
+                ev.value = v;
             } else if (ev.type == EV_ABS &&
                        (ev.code == ABS_Y || ev.code == ABS_MT_POSITION_Y)) {
-                ev.value = ev.value * SCREEN_Y_MAX / raw_y_max;
-                if (ev.value < 0) ev.value = 0;
-                if (ev.value > SCREEN_Y_MAX) ev.value = SCREEN_Y_MAX;
+                /* raw Y -> display X (scaled to portrait width) */
+                int v = ev.value * SCREEN_X_MAX / raw_y_max;
+                if (v < 0) v = 0;
+                if (v > SCREEN_X_MAX) v = SCREEN_X_MAX;
+                if (yflip) v = SCREEN_X_MAX - v;
+                ev.code = (ev.code == ABS_Y) ? ABS_X : ABS_MT_POSITION_X;
+                ev.value = v;
             }
             if (write_event(ufd, &ev) != 0) {
                 perror("touch_flip: write uinput");

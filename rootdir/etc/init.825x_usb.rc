@@ -3,6 +3,45 @@
 # device's separate vendor partition is mounted over /vendor.
 # Android Settings calls DATA_ROLE_DEVICE "This device" and DATA_ROLE_HOST
 # "Connected device"; the sysfs value maps directly (device -> device mode).
+#
+# On this MediaTek musb-hdrc dual-role port the controller can come up in
+# host mode at boot, and a one-shot `data_role device` write can land before
+# the dual-role sysfs node / functionfs are ready, or be overridden later in
+# the same `on boot` trigger. Relying on stock /init.usb.rc ordering
+# (`on boot setprop sys.usb.configfs 0`, `on boot && property:persist...`
+# `sys.usb.config`, then vendor `on boot setprop sys.usb.configfs 1`) only
+# applies adb on a warm boot where `persist.sys.usb.config=adb` is already
+# persisted; on a cold boot `on boot && property:persist.sys.usb.config=*`
+# is evaluated before this `persist.sys.usb.config adb` is set, so adb can
+# stay off until reboot. Re-assert device mode + adb config explicitly.
+#
+# Re-asserting `data_role device` is a no-op when already in device mode
+# (atc_dual_role_set_prop_dr() returns early if peripheral is active); only
+# a transient host/unset state triggers `mt_usb_host_disconnect()` +
+# `mt_usb_connect()`. We do not force it against a later user choice of
+# "Connected device" (host) - those paths re-apply afterwards.
+
 on boot
+    # Stock /init.usb.rc resets sys.usb.configfs=0 in the same trigger and
+    # vendor re-sets it to 1 in its own on boot; set it before applying
+    # sys.usb.config so the configfs gadget handler is the one that runs.
+    setprop sys.usb.configfs 1
     write /sys/class/dual_role_usb/dual-role-usb20/data_role device
+    # `persist.sys.usb.config` is the default UsbDeviceManager reads; also
+    # set `sys.usb.config` directly because stock `on boot &&
+    # property:persist.sys.usb.config=*` already ran above and is not
+    # re-fired once `persist.sys.usb.config` changes to `adb`.
     setprop persist.sys.usb.config adb
+    setprop sys.usb.config adb
+
+# Vendor /vendor/etc/init/hw/init.ac8257.usb.rc sets sys.usb.configfs=1 in
+# its own on boot (parsed after /system/etc/init); re-assert once it is on.
+on property:sys.usb.configfs=1
+    write /sys/class/dual_role_usb/dual-role-usb20/data_role device
+
+# adb mode is a device-mode configuration; re-assert device mode whenever
+# sys.usb.config selects adb (also re-fires when UsbDeviceManager re-applies
+# adb). Does not fire for host/CarPlay modes, so it cannot override a later
+# user choice of "Connected device".
+on property:sys.usb.config=adb
+    write /sys/class/dual_role_usb/dual-role-usb20/data_role device
