@@ -64,12 +64,18 @@ does not handle on its own:
   MainUI answers that with `Mcu.SendByeBye()`; without it the MCU hard-resets
   the unit a few seconds later. `mcu_keys` sends the same handshake after a
   500 ms debounce, marks `/sys/boot/state` as `suspend_start`/`resume_end` like
-  stock's Notifier, and injects a power key so Android sleeps with the panel.
-  Set `persist.mcu_keys.acc_handshake=0` to disable it.
+  stock's Notifier, and sends `KEY_SLEEP` so Android sleeps with the panel.
+  `KEY_SLEEP` (not `KEY_POWER`) is used because it only ever sleeps; a power
+  key would wake a screen that was already off. Set
+  `persist.mcu_keys.acc_handshake=0` to disable it.
 * When the ignition comes back nothing else wakes Android, so `mcu_keys` does
-  it: it writes `resume_end`, injects a power key if
-  `/sys/class/graphics/fb0/blank` still reports the display blanked, and calls
-  `Mcu.BklTurn()` until the MCU reports the panel backlight on. Without this
+  it: it writes `resume_end`, sends a `KEY_WAKEUP` (which only wakes the
+  screen and is a no-op when it is already on, unlike `KEY_POWER`) and calls
+  `Mcu.BklTurn()` until the MCU reports the panel backlight on. It does not
+  read `/sys/class/graphics/fb0/blank` for this: the vendor kernel stubs that
+  attribute's `show_blank()` to return 0, so the display state cannot be read
+  from it. The wake is repeated twice at 2 s intervals because a spurious
+  power key can blank the panel again just after it came back. Without this
   the unit is left with Android awake but the panel dark after an ignition
   cycle, until a key on the front panel is pressed.
 * Full stock quick boot also needs framework patches (`PowerManagerService`,

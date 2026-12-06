@@ -36,6 +36,7 @@
 #include <linux/uinput.h>
 #include <log/log.h>
 #include <signal.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -120,12 +121,35 @@ static struct key_map key_map[] = {
 #define KEY_BITS NBITS(KEY_MAX)
 /* 10 * 50 ms: long enough to reject ignition glitches. */
 #define ACC_OFF_TICKS 10
+/* KEY_WAKEUP is idempotent, so retry it twice while the ignition is on: a
+ * spurious power key can blank the panel again right after it came back. */
+#define WAKE_RETRY_TICKS 40
+#define WAKE_RETRIES 2
 
 static volatile sig_atomic_t running = 1;
 
 static void on_signal(int sig) {
     (void)sig;
     running = 0;
+}
+
+/* Suspend problems on this unit are reported from dmesg, which logcat never
+ * reaches, so mirror the power decisions there as well. */
+static int kmsg_fd = -1;
+
+static void kmsg(const char *fmt, ...) {
+    char buf[160];
+    va_list ap;
+    int n;
+
+    if (kmsg_fd < 0) return;
+    va_start(ap, fmt);
+    n = vsnprintf(buf, sizeof(buf), fmt, ap);
+    va_end(ap);
+    if (n <= 0) return;
+    if (n > (int)sizeof(buf) - 1) n = (int)sizeof(buf) - 1;
+    ssize_t w = write(kmsg_fd, buf, (size_t)n);
+    (void)w;
 }
 
 static int prop_int(const char *name, int def) {
@@ -172,6 +196,14 @@ static int create_uinput(void) {
         if (ioctl(fd, UI_SET_KEYBIT, code) < 0) {
             ALOGE("UI_SET_KEYBIT(%d) failed: %s", code, strerror(errno));
         }
+    }
+    /* KEY_WAKEUP/KEY_SLEEP are not MCU keys; they drive the screen at ACC-on
+     * and ACC-off. */
+    if (ioctl(fd, UI_SET_KEYBIT, KEY_WAKEUP) < 0) {
+        ALOGE("UI_SET_KEYBIT(KEY_WAKEUP) failed: %s", strerror(errno));
+    }
+    if (ioctl(fd, UI_SET_KEYBIT, KEY_SLEEP) < 0) {
+        ALOGE("UI_SET_KEYBIT(KEY_SLEEP) failed: %s", strerror(errno));
     }
 
     struct uinput_setup setup;
@@ -241,28 +273,29 @@ static void write_boot_state(const char *state) {
     close(fd);
 }
 
-/* mtkfb reports FB_BLANK_POWERDOWN (4) once Android has blanked the display. */
-static int display_is_off(void) {
-    char value[8];
-    int fd = open("/sys/class/graphics/fb0/blank", O_RDONLY);
-    if (fd < 0) return 0;
-    ssize_t n = read(fd, value, sizeof(value) - 1);
-    close(fd);
-    if (n <= 0) return 0;
-    value[n] = '\0';
-    return atoi(value) != 0;
+/* The vendor kernel stubs /sys/class/graphics/fb0/blank's show_blank() to
+ * return 0, so the display state cannot be read from there. KEY_WAKEUP and
+ * KEY_SLEEP are the safe substitutes: PhoneWindowManager treats them as a
+ * wake key and a sleep key respectively, and unlike KEY_POWER neither toggles.
+ * A KEY_POWER injected on ACC-off used to wake a screen that was already off. */
+static void wake_screen(int fd) {
+    send_key(fd, KEY_WAKEUP, 1);
+    usleep(60000);
+    send_key(fd, KEY_WAKEUP, 0);
+}
+
+static void sleep_screen(int fd) {
+    send_key(fd, KEY_SLEEP, 1);
+    usleep(60000);
+    send_key(fd, KEY_SLEEP, 0);
 }
 
 /* Ignition-on has to bring the panel back itself: nothing else tells Android
  * to leave sleep, and the MCU keeps its backlight switch off until BklTurn(). */
 static void resume_panel(int fd) {
-    if (display_is_off()) {
-        ALOGI("display is off after ACC on -> power key");
-        send_key(fd, KEY_POWER, 1);
-        usleep(60000);
-        send_key(fd, KEY_POWER, 0);
-        usleep(200000);
-    }
+    ALOGI("ACC on -> wake screen");
+    kmsg("mcu_keys: ACC on, waking screen");
+    wake_screen(fd);
     wake_backlight();
 }
 
@@ -379,6 +412,12 @@ int main(void) {
     int acc_off = -1;
     int acc_was_off = 0;
     int bye_sent = 0;
+    int wake_retries = WAKE_RETRIES;
+    unsigned int wake_retry_ticks = 0;
+
+    kmsg_fd = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
+    if (kmsg_fd < 0) ALOGW("no /dev/kmsg: %s", strerror(errno));
+
     while (running) {
         int task_rc = mcu_task();
         ticks++;
@@ -393,11 +432,16 @@ int main(void) {
         int off = !((pow & 0x2) || (pow & 0x8));
         if (off != acc_off) {
             ALOGI("ACC %s (pow=0x%02x)", off ? "off" : "on", pow);
+            kmsg("mcu_keys: ACC %s (pow=0x%02x)\n", off ? "off" : "on", pow);
             if (!off) {
                 write_boot_state("resume_end");
                 /* Only a real ignition cycle needs the panel woken up; at
                  * boot the screen is already being brought up by Android. */
-                if (acc_was_off) resume_panel(fd);
+                if (acc_was_off) {
+                    resume_panel(fd);
+                    wake_retry_ticks = 0;
+                    wake_retries = 0;
+                }
             }
             acc_off = off;
             acc_off_ticks = 0;
@@ -408,10 +452,18 @@ int main(void) {
             ++acc_off_ticks >= ACC_OFF_TICKS) {
             write_boot_state("suspend_start");
             ALOGI("ACC off -> SendByeBye() = %d", mcu_send_bye_bye());
-            send_key(fd, KEY_POWER, 1);
-            usleep(60000);
-            send_key(fd, KEY_POWER, 0);
+            kmsg("mcu_keys: ACC off, sleeping screen\n");
+            sleep_screen(fd);
             bye_sent = 1;
+        }
+        if (!off && wake_retries < WAKE_RETRIES &&
+            ++wake_retry_ticks >= WAKE_RETRY_TICKS) {
+            wake_retry_ticks = 0;
+            wake_retries++;
+            ALOGI("screen wake retry %d", wake_retries);
+            kmsg("mcu_keys: screen wake retry %d\n", wake_retries);
+            wake_screen(fd);
+            wake_backlight();
         }
         handle_key(fd, mcu_get_pkey(), "P");
         handle_key(fd, mcu_get_rkey(), "R");

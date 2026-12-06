@@ -12,3 +12,5 @@ allow mcu_keys input_device:dir r_dir_perms;
 allow mcu_keys input_device:chr_file rw_file_perms;
 allow mcu_keys uhid_device:chr_file rw_file_perms;
 allow mcu_keys serial_device:chr_file rw_file_perms;
+# Power decisions are mirrored to dmesg for suspend debugging.
+allow mcu_keys kmsg_device:chr_file w_file_perms;
