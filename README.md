@@ -66,6 +66,12 @@ does not handle on its own:
   500 ms debounce, marks `/sys/boot/state` as `suspend_start`/`resume_end` like
   stock's Notifier, and injects a power key so Android sleeps with the panel.
   Set `persist.mcu_keys.acc_handshake=0` to disable it.
+* When the ignition comes back nothing else wakes Android, so `mcu_keys` does
+  it: it writes `resume_end`, injects a power key if
+  `/sys/class/graphics/fb0/blank` still reports the display blanked, and calls
+  `Mcu.BklTurn()` until the MCU reports the panel backlight on. Without this
+  the unit is left with Android awake but the panel dark after an ignition
+  cycle, until a key on the front panel is pressed.
 * Full stock quick boot also needs framework patches (`PowerManagerService`,
   `Notifier`, `PhoneWindowManager`, `AlarmManagerService`, `JobServiceContext`)
   and the `QuickBootManager` app with `/vendor/etc/qb_list.xml` to stop
@@ -74,6 +80,14 @@ does not handle on its own:
 
 Use `persist.mcu_keys.power=<linux keycode>` to remap or disable it (0), and
 `persist.mcu_keys.<name>` for the other buttons.
+
+The panel itself is re-initialized on resume by `lcm_driver_common`: it drives
+the LVDS bridge reset and the panel supply enable (`GPIO45`, `GPIO159`) around
+the DSI start/stop. The 825X_Pro DTBO only describes the rst/power_en pinctrl
+states; the `gowin` FPGA supply states used by the vendor code are not there.
+`lcm_gpio_output()` used to reject the call when any of those optional states
+was missing, so the pins were never driven and the panel stayed dark after a
+suspend/resume cycle. It now requires only the state it is actually driving.
 
 ## USB mode
 

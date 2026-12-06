@@ -241,6 +241,31 @@ static void write_boot_state(const char *state) {
     close(fd);
 }
 
+/* mtkfb reports FB_BLANK_POWERDOWN (4) once Android has blanked the display. */
+static int display_is_off(void) {
+    char value[8];
+    int fd = open("/sys/class/graphics/fb0/blank", O_RDONLY);
+    if (fd < 0) return 0;
+    ssize_t n = read(fd, value, sizeof(value) - 1);
+    close(fd);
+    if (n <= 0) return 0;
+    value[n] = '\0';
+    return atoi(value) != 0;
+}
+
+/* Ignition-on has to bring the panel back itself: nothing else tells Android
+ * to leave sleep, and the MCU keeps its backlight switch off until BklTurn(). */
+static void resume_panel(int fd) {
+    if (display_is_off()) {
+        ALOGI("display is off after ACC on -> power key");
+        send_key(fd, KEY_POWER, 1);
+        usleep(60000);
+        send_key(fd, KEY_POWER, 0);
+        usleep(200000);
+    }
+    wake_backlight();
+}
+
 static void launch_app(const char *spec) {
     char cmd[256];
     /* spec can be "pkg/activity" (component) or "pkg" (launcher intent). */
@@ -352,6 +377,7 @@ int main(void) {
     unsigned int ticks = 0;
     unsigned int acc_off_ticks = 0;
     int acc_off = -1;
+    int acc_was_off = 0;
     int bye_sent = 0;
     while (running) {
         int task_rc = mcu_task();
@@ -367,11 +393,17 @@ int main(void) {
         int off = !((pow & 0x2) || (pow & 0x8));
         if (off != acc_off) {
             ALOGI("ACC %s (pow=0x%02x)", off ? "off" : "on", pow);
-            if (!off) write_boot_state("resume_end");
+            if (!off) {
+                write_boot_state("resume_end");
+                /* Only a real ignition cycle needs the panel woken up; at
+                 * boot the screen is already being brought up by Android. */
+                if (acc_was_off) resume_panel(fd);
+            }
             acc_off = off;
             acc_off_ticks = 0;
             bye_sent = 0;
         }
+        if (off) acc_was_off = 1;
         if (off && acc_handshake && !bye_sent &&
             ++acc_off_ticks >= ACC_OFF_TICKS) {
             write_boot_state("suspend_start");
