@@ -64,10 +64,19 @@ does not handle on its own:
   MainUI answers that with `Mcu.SendByeBye()`; without it the MCU hard-resets
   the unit a few seconds later. `mcu_keys` sends the same handshake after a
   500 ms debounce, marks `/sys/boot/state` as `suspend_start`/`resume_end` like
-  stock's Notifier, and sends `KEY_SLEEP` so Android sleeps with the panel.
+  stock's Notifier, and sends `KEY_SLEEP` so the panel goes dark.
   `KEY_SLEEP` (not `KEY_POWER`) is used because it only ever sleeps; a power
-  key would wake a screen that was already off. Set
-  `persist.mcu_keys.acc_handshake=0` to disable it.
+  key would wake a screen that was already off. By default the unit then
+  suspends and the MCU cuts the rail, which is what stock does and what
+  reaches 0.00 A standby. A wake lock is only held while an opt-in clean
+  shutdown is pending, so the shutdown timer cannot be frozen by suspend.
+  Returning ignition cancels the shutdown and wakes the panel. Power events
+  are also appended to `/data/misc/mcu_keys_power.log` and fsynced, because
+  the MCU may cut power and RAM-only logcat/dmesg would be lost. Set
+  `persist.mcu_keys.acc_handshake=0` to disable the MCU handshake,
+  `persist.mcu_keys.acc_off_shutdown=1` to force a clean Android shutdown
+  instead (note the ~0.12 A standby), and
+  `persist.mcu_keys.acc_off_shutdown_delay=<seconds>` to change its delay.
 * When the ignition comes back nothing else wakes Android, so `mcu_keys` does
   it: it writes `resume_end`, sends a `KEY_WAKEUP` (which only wakes the
   screen and is a no-op when it is already on, unlike `KEY_POWER`) and calls

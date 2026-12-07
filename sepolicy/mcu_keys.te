@@ -14,3 +14,7 @@ allow mcu_keys uhid_device:chr_file rw_file_perms;
 allow mcu_keys serial_device:chr_file rw_file_perms;
 # Power decisions are mirrored to dmesg for suspend debugging.
 allow mcu_keys kmsg_device:chr_file w_file_perms;
+# Clean power-off on ignition-off goes through init's sys.powerctl.
+set_prop(mcu_keys, powerctl_prop)
+# A wake lock keeps the delayed power-off timer running while ignition is off.
+allow mcu_keys sysfs_wake_lock:file rw_file_perms;

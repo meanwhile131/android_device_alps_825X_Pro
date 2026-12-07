@@ -29,6 +29,7 @@
 
 #define LOG_TAG "mcu_keys"
 
+#include <cutils/android_reboot.h>
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -41,7 +42,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
 #include <sys/time.h>
+#include <time.h>
 #include <unistd.h>
 
 extern int __system_property_get(const char *name, char *value);
@@ -63,6 +66,9 @@ static mcu_fn mcu_bkl_turn;
 /* Stock MainUI power-state handshake (see DealTask()/CheckPoweroffState()). */
 static mcu_fn mcu_get_pow_state;
 static mcu_fn mcu_send_bye_bye;
+/* Optional MCU power settings, logged to understand the standby timing. */
+static mcu_fn mcu_get_standby_time;
+static mcu_fn mcu_get_accoff_filter;
 
 /* Vendor key codes from KeyDef.java in the stock MainUI. */
 struct key_map {
@@ -121,6 +127,19 @@ static struct key_map key_map[] = {
 #define KEY_BITS NBITS(KEY_MAX)
 /* 10 * 50 ms: long enough to reject ignition glitches. */
 #define ACC_OFF_TICKS 10
+/* The main loop runs at 50 ms per tick. */
+#define TICKS_PER_SECOND 20
+/* Default grace period before powering off after ignition-off. Keep it short:
+ * the MCU cuts power on its own after a few seconds, and a longer wait races
+ * that cut and loses the clean shutdown. It still covers brief ignition
+ * blips; the value can be raised with
+ * persist.mcu_keys.acc_off_shutdown_delay. */
+#define ACC_OFF_SHUTDOWN_DELAY 3
+/* Power events are mirrored here with fsync so they survive the abrupt MCU
+ * power cut, unlike logcat/dmesg which live in RAM. Only a few lines are
+ * written per ignition cycle; the file is capped so it cannot grow forever. */
+#define POWER_LOG_PATH "/data/misc/mcu_keys_power.log"
+#define POWER_LOG_MAX_BYTES (64 * 1024)
 /* KEY_WAKEUP is idempotent, so retry it twice while the ignition is on: a
  * spurious power key can blank the panel again right after it came back. */
 #define WAKE_RETRY_TICKS 40
@@ -150,6 +169,44 @@ static void kmsg(const char *fmt, ...) {
     if (n > (int)sizeof(buf) - 1) n = (int)sizeof(buf) - 1;
     ssize_t w = write(kmsg_fd, buf, (size_t)n);
     (void)w;
+}
+
+/* Append a timestamped power event to /data and fsync it, so it survives the
+ * MCU cutting power; logcat and dmesg are RAM only. Also mirror to dmesg. */
+static void power_log(const char *fmt, ...) {
+    char msg[160];
+    char line[224];
+    va_list ap;
+    struct timespec ts;
+    int n, len, fd;
+    ssize_t w;
+
+    va_start(ap, fmt);
+    n = vsnprintf(msg, sizeof(msg), fmt, ap);
+    va_end(ap);
+    if (n <= 0) return;
+    kmsg("mcu_keys: %s", msg);
+
+    clock_gettime(CLOCK_REALTIME, &ts);
+    len = snprintf(line, sizeof(line), "%ld.%03ld %s", (long)ts.tv_sec,
+                   ts.tv_nsec / 1000000, msg);
+    if (len <= 0) return;
+    if (len > (int)sizeof(line) - 1) len = (int)sizeof(line) - 1;
+    if (line[len - 1] != '\n' && len < (int)sizeof(line) - 1) line[len++] = '\n';
+
+    fd = open(POWER_LOG_PATH, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
+    if (fd < 0) return;
+    w = write(fd, line, len);
+    if (w == len) fsync(fd);
+    close(fd);
+}
+
+/* Keep the persistent log bounded; only the recent ignition cycles matter. */
+static void power_log_trim(void) {
+    struct stat st;
+    if (stat(POWER_LOG_PATH, &st) != 0 || st.st_size <= POWER_LOG_MAX_BYTES) return;
+    int fd = open(POWER_LOG_PATH, O_WRONLY | O_TRUNC | O_CLOEXEC);
+    if (fd >= 0) close(fd);
 }
 
 static int prop_int(const char *name, int def) {
@@ -290,11 +347,43 @@ static void sleep_screen(int fd) {
     send_key(fd, KEY_SLEEP, 0);
 }
 
+/* Clean Android power-off. init performs the shutdown from sys.powerctl, so
+ * filesystems are synced and services are stopped in the normal order. */
+static int request_shutdown(void) {
+    power_log("requesting Android shutdown");
+    int rc = android_reboot(ANDROID_RB_POWEROFF, 0, NULL);
+    if (rc != 0) ALOGE("android_reboot(poweroff) failed: %d", rc);
+    power_log("android_reboot(shutdown) = %d", rc);
+    return rc;
+}
+
+/* Keep the system from suspending while the shutdown timer runs. Without
+ * this the kernel freezes userspace after KEY_SLEEP and the timer would never
+ * fire if the MCU did not cut power by itself. */
+#define ACC_OFF_WAKE_LOCK "mcu_keys_acc_off"
+
+static void set_acc_off_wake_lock(int lock) {
+    const char *path = lock ? "/sys/power/wake_lock" : "/sys/power/wake_unlock";
+    int fd = open(path, O_WRONLY);
+    if (fd < 0) {
+        ALOGW("open %s: %s", path, strerror(errno));
+        return;
+    }
+    ssize_t n = write(fd, ACC_OFF_WAKE_LOCK, strlen(ACC_OFF_WAKE_LOCK));
+    if (n != (ssize_t)strlen(ACC_OFF_WAKE_LOCK)) {
+        ALOGW("write %s: %s", path, strerror(errno));
+        power_log("wake lock %s failed", lock ? "acquire" : "release");
+    } else {
+        power_log("wake lock %s", lock ? "acquired" : "released");
+    }
+    close(fd);
+}
+
 /* Ignition-on has to bring the panel back itself: nothing else tells Android
  * to leave sleep, and the MCU keeps its backlight switch off until BklTurn(). */
 static void resume_panel(int fd) {
     ALOGI("ACC on -> wake screen");
-    kmsg("mcu_keys: ACC on, waking screen");
+    power_log("ACC on, waking screen");
     wake_screen(fd);
     wake_backlight();
 }
@@ -372,6 +461,8 @@ static int load_mcu_library(void) {
     mcu_bkl_turn = (mcu_fn)dlsym(handle, "BklTurn");
     mcu_get_pow_state = (mcu_fn)dlsym(handle, "GetPowState");
     mcu_send_bye_bye = (mcu_fn)dlsym(handle, "SendByeBye");
+    mcu_get_standby_time = (mcu_fn)dlsym(handle, "GetStandByTime");
+    mcu_get_accoff_filter = (mcu_fn)dlsym(handle, "GetAccoffFilter");
     if (!mcu_init || !mcu_next || !mcu_task || !mcu_get_pkey || !mcu_get_rkey ||
         !mcu_get_ekey || !mcu_get_skey || !mcu_bkl_is_on || !mcu_bkl_turn ||
         !mcu_get_pow_state || !mcu_send_bye_bye) {
@@ -385,6 +476,7 @@ int main(void) {
     signal(SIGTERM, on_signal);
     signal(SIGINT, on_signal);
 
+    power_log_trim();
     apply_properties();
 
     if (load_mcu_library() < 0) return 1;
@@ -405,13 +497,34 @@ int main(void) {
     }
 
     int acc_handshake = prop_int("persist.mcu_keys.acc_handshake", 1);
+    /* Default to stock behaviour: sleep/suspend and let the MCU cut power
+     * (0.00 A standby). A clean Android shutdown can leave the SoC rail in a
+     * low-power state that still draws ~0.12 A on this unit, so it is opt-in. */
+    int acc_shutdown = prop_int("persist.mcu_keys.acc_off_shutdown", 0);
+    /* Debug hook: pretend the ignition is off to exercise the power path
+     * without pulling the wire. */
+    int force_acc_off = prop_int("debug.mcu_keys.force_acc_off", 0);
+    int shutdown_delay = prop_int("persist.mcu_keys.acc_off_shutdown_delay",
+                                  ACC_OFF_SHUTDOWN_DELAY);
+    if (shutdown_delay < 0) shutdown_delay = 0;
+    unsigned int shutdown_ticks = (unsigned int)shutdown_delay * TICKS_PER_SECOND;
+    if (shutdown_ticks < ACC_OFF_TICKS) shutdown_ticks = ACC_OFF_TICKS;
 
     ALOGI("825X_Pro MCU key daemon running");
+    ALOGI("ACC off policy: handshake=%d shutdown=%d delay=%ds", acc_handshake,
+          acc_shutdown, shutdown_delay);
+    int standby = mcu_get_standby_time ? mcu_get_standby_time() : -1;
+    int accoff_filter = mcu_get_accoff_filter ? mcu_get_accoff_filter() : -1;
+    ALOGI("MCU standby=%d accoff_filter=%d", standby, accoff_filter);
+    power_log("start: handshake=%d shutdown=%d delay=%ds standby=%d accoff_filter=%d",
+              acc_handshake, acc_shutdown, shutdown_delay, standby, accoff_filter);
     unsigned int ticks = 0;
     unsigned int acc_off_ticks = 0;
     int acc_off = -1;
     int acc_was_off = 0;
     int bye_sent = 0;
+    int shutdown_started = 0;
+    int acc_off_wake_lock = 0;
     int wake_retries = WAKE_RETRIES;
     unsigned int wake_retry_ticks = 0;
 
@@ -429,10 +542,10 @@ int main(void) {
 
         /* Stock MainUI.GetMcuState(): state 3 is ACC off, 0/2 are ACC on. */
         int pow = mcu_get_pow_state();
-        int off = !((pow & 0x2) || (pow & 0x8));
+        int off = force_acc_off || !((pow & 0x2) || (pow & 0x8));
         if (off != acc_off) {
             ALOGI("ACC %s (pow=0x%02x)", off ? "off" : "on", pow);
-            kmsg("mcu_keys: ACC %s (pow=0x%02x)\n", off ? "off" : "on", pow);
+            power_log("ACC %s (pow=0x%02x)", off ? "off" : "on", pow);
             if (!off) {
                 write_boot_state("resume_end");
                 /* Only a real ignition cycle needs the panel woken up; at
@@ -443,25 +556,44 @@ int main(void) {
                     wake_retries = 0;
                 }
             }
+            if (off && acc_shutdown && !acc_off_wake_lock) {
+                set_acc_off_wake_lock(1);
+                acc_off_wake_lock = 1;
+            } else if (!off && acc_off_wake_lock) {
+                set_acc_off_wake_lock(0);
+                acc_off_wake_lock = 0;
+            }
             acc_off = off;
             acc_off_ticks = 0;
             bye_sent = 0;
+            shutdown_started = 0;
         }
-        if (off) acc_was_off = 1;
-        if (off && acc_handshake && !bye_sent &&
-            ++acc_off_ticks >= ACC_OFF_TICKS) {
+        if (off) {
+            acc_was_off = 1;
+            acc_off_ticks++;
+        }
+        if (off && acc_handshake && !bye_sent && acc_off_ticks >= ACC_OFF_TICKS) {
             write_boot_state("suspend_start");
-            ALOGI("ACC off -> SendByeBye() = %d", mcu_send_bye_bye());
-            kmsg("mcu_keys: ACC off, sleeping screen\n");
+            int bye = mcu_send_bye_bye();
+            ALOGI("ACC off -> SendByeBye() = %d", bye);
+            power_log("ACC off, SendByeBye() = %d", bye);
             sleep_screen(fd);
             bye_sent = 1;
+        }
+        if (off && acc_shutdown && !shutdown_started &&
+            acc_off_ticks >= shutdown_ticks) {
+            write_boot_state("shutdown_start");
+            ALOGI("ACC off for %d s -> power off", shutdown_delay);
+            power_log("ACC off for %ds, requesting shutdown", shutdown_delay);
+            request_shutdown();
+            shutdown_started = 1;
         }
         if (!off && wake_retries < WAKE_RETRIES &&
             ++wake_retry_ticks >= WAKE_RETRY_TICKS) {
             wake_retry_ticks = 0;
             wake_retries++;
             ALOGI("screen wake retry %d", wake_retries);
-            kmsg("mcu_keys: screen wake retry %d\n", wake_retries);
+            power_log("screen wake retry %d", wake_retries);
             wake_screen(fd);
             wake_backlight();
         }
