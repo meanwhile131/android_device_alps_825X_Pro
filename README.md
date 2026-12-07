@@ -111,3 +111,19 @@ adb`, `sys.usb.configfs 1`) at `on boot`, again once `sys.usb.configfs=1`,
 and again when `sys.usb.config=adb`; re-asserting device mode is a no-op
 when the controller is already in device mode.
 
+Another stuck state was found on a running unit with the PC cable plugged
+in: the musb PHY saw VBUS (`DevCtl=0x99`) but the charger IC did not, so the
+`mtk_chg_type_det` -> `mt_usb_connect()` path never ran; meanwhile
+`sys.usb.ffs.ready` was 0 with adbd alive. The `sys.usb.config=none` handler
+in `/init.usb.configfs.rc` sets `sys.usb.ffs.ready` to 0, but adbd keeps its
+functionfs control endpoint open across the config restart and only signals
+`ffs.ready=1` when it opens ep0 for the first time, so the init rules that
+link `ffs.adb` and write the UDC never fired again and the gadget stayed
+detached (`/sys/class/udc/musb-hdrc/state` = `not attached`). Writing
+`sys.usb.ffs.ready=1` by hand bound the gadget immediately and the PC
+enumerated the device, proving the cable and controller were fine.
+`init.825x_usb.rc` now restarts adbd when `sys.usb.ffs.ready=0` while
+`sys.usb.config=adb`, which reopens ep0 and re-signals ready so init can
+bind the gadget. Settings has no USB options on this device because no USB
+port/gadget HAL is implemented; the legacy `UsbDeviceManager` path is used.
+

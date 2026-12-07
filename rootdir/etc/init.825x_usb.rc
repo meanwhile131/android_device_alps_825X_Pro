@@ -27,6 +27,13 @@ on boot
     # sys.usb.config so the configfs gadget handler is the one that runs.
     setprop sys.usb.configfs 1
     write /sys/class/dual_role_usb/dual-role-usb20/data_role device
+    # Mirror the defaults the vendor usb rc seeds in its own on boot. They
+    # select the plain-adb gadget (pid 0x201c) and give the vendor bind rules
+    # a non-empty UDC name; if those props are missing the gadget still binds
+    # through the AOSP rules but reports idProduct 0x0000.
+    setprop vendor.usb.controller musb-hdrc
+    setprop vendor.usb.acm_cnt 0
+    setprop vendor.usb.acm_enable 0
     # `persist.sys.usb.config` is the default UsbDeviceManager reads; also
     # set `sys.usb.config` directly because stock `on boot &&
     # property:persist.sys.usb.config=*` already ran above and is not
@@ -45,3 +52,16 @@ on property:sys.usb.configfs=1
 # user choice of "Connected device".
 on property:sys.usb.config=adb
     write /sys/class/dual_role_usb/dual-role-usb20/data_role device
+    # init.usb.rc resets this to 0 at boot and nothing re-asserts it later;
+    # without it the ffs.adb bind rules below never run.
+    setprop sys.usb.configfs 1
+
+# adbd keeps its functionfs control endpoint open across a USB config
+# restart, so after init's sys.usb.config=none handler sets
+# sys.usb.ffs.ready=0, adbd never signals it back to 1 and the ffs.adb
+# function is never re-bound to the UDC: USB adb stays dead (WiFi adb keeps
+# working) until adbd is restarted. Restarting adbd reopens ep0 and
+# re-signals ready, which lets init bind the gadget again. A stuck ready=0
+# does not re-trigger this action, so it cannot loop.
+on property:sys.usb.ffs.ready=0 && property:sys.usb.config=adb
+    restart adbd
