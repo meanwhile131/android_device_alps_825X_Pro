@@ -1,7 +1,7 @@
 # Front-panel MCU key daemon.  Installed in /system like the stock binary
 # that used to drain the MCU key queue.
 type mcu_keys, domain, coredomain;
-type mcu_keys_exec, exec_type, file_type;
+type mcu_keys_exec, exec_type, file_type, system_file_type;
 
 init_daemon_domain(mcu_keys)
 
