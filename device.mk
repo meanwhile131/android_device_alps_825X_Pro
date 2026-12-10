@@ -161,6 +161,12 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     android.hardware.thermal@1.0-service.825X_Pro
 
+# Device override: drop OMX.google.vorbis.decoder from vendor media codecs.
+# The stock/Google Vorbis OMX path triggers a SIGBUS in MediaCodec::queueCSDInputBuffer
+# on this MT8163 platform during boot (system_server/SystemUI media scan), causing a boot loop.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/media_codecs_google_audio.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_audio.xml
+
 # Pulls the vendor variants of the VNDK libraries used by the prebuilt
 # graphics and audio HALs into vendor.img (see vndk_deps/Android.mk).
 PRODUCT_PACKAGES += vndk-deps

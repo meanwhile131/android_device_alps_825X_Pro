@@ -438,3 +438,9 @@ vendor.connsys.driver.ready=no
 vendor.mtk.vdec.waitkeyframeforplay=1
 vendor.mtkcamapp.cshot.platform=-1
 # Power 1.0 HAL passthrough module
+
+# Disable Codec2 (ccodec) on MT8163: the c2.android.* software decoders (notably
+# Vorbis) trigger a SIGBUS in MediaCodec::queueCSDInputBuffer during boot media
+# scanning, which crash-loops system_server/SystemUI and prevents boot. OMX/google
+# sw codecs remain available via the vendor media_codecs config.
+debug.stagefright.ccodec=0

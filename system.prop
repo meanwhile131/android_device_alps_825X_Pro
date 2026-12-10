@@ -83,3 +83,6 @@ sys.ipo.disable=1
 sys.ipo.pwrdncap=2
 vendor.rild.libpath=libmtk-ril.so
 ro.hardware.power=default
+
+# Disable Codec2 (ccodec) on MT8163: prevents Vorbis c2 decoder SIGBUS boot loop.
+debug.stagefright.ccodec=0
