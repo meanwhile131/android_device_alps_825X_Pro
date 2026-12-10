@@ -1,0 +1,31 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// The stock vendor blobs were built against the Android 9 libbase, where
+// StartsWith() took a std::string and a C string. Q replaced the overloads with
+// std::string_view ones, so the old mangled symbol is gone: libnvram.so and
+// libsysenv.so keep referencing it and the linker refuses to load them, which
+// takes down ccci_mdinit, ccci_fsd, nvram_daemon, rild and the Bluetooth HAL.
+//
+// This is the platform libbase plus that pre-Q entry point, installed as
+// /vendor/${LIB}/vndk-sp/libbase.so. The vndk namespace of a vendor process
+// searches there before /system/${LIB}/vndk-sp-29, so only vendor code picks
+// up this copy; system processes keep using the platform one.
+cc_library_shared {
+    name: "libbase_legacy_compat",
+    stem: "libbase",
+    relative_install_path: "vndk-sp",
+    vendor: true,
+    compile_multilib: "both",
+    srcs: [
+        "CompatStrings.cpp",
+    ],
+    whole_static_libs: [
+        "libbase",
+    ],
+    shared_libs: [
+        "liblog",
+    ],
+}

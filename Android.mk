@@ -54,6 +54,20 @@ $(_825X_SELINUX_STAMP): \
 
 $(PRODUCT_OUT)/vendor.img: $(_825X_SELINUX_STAMP)
 
+# Ship the stock MediaTek libwifi-hal in place of the AOSP fallback stub that
+# the source-built libwifi-hal module installs. The generated vendor makefile
+# cannot list it (its output path collides with that module), so copy it here.
+_825X_LIBWIFI_HAL_SRC   := vendor/alps/825X_Pro/proprietary/vendor/lib64/libwifi-hal.so
+_825X_LIBWIFI_HAL_DEST  := $(TARGET_OUT_VENDOR)/lib64/libwifi-hal.so
+_825X_LIBWIFI_HAL_STAMP := $(PRODUCT_OUT)/.libwifi_hal_blob.stamp
+
+$(_825X_LIBWIFI_HAL_STAMP): $(_825X_LIBWIFI_HAL_SRC)
+	$(hide) mkdir -p $(dir $(_825X_LIBWIFI_HAL_DEST))
+	$(hide) cp -f $< $(_825X_LIBWIFI_HAL_DEST)
+	$(hide) touch $@
+
+$(PRODUCT_OUT)/vendor.img: $(_825X_LIBWIFI_HAL_STAMP)
+
 # Combined file_contexts: platform + stock vendor contexts for vendor.img labeling.
 _825X_PLAT_FC_TXT := $(call intermediates-dir-for,ETC,file_contexts.bin)/file_contexts.concat.tmp
 _825X_FC_TXT      := $(PRODUCT_OUT)/obj/ETC/file_contexts_825x.concat.tmp

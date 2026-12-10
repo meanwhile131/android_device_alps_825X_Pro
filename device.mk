@@ -153,6 +153,12 @@ PRODUCT_PACKAGES += \
     android.hardware.audio.effect@4.0-impl \
     libaudio_vndk28_compat
 
+# Vendor copy of libbase with the pre-Q StartsWith(std::string, const char*)
+# overload added back (see libbase/Android.bp). The stock libnvram.so and
+# libsysenv.so reference it, so without it ccci_mdinit, ccci_fsd, nvram_daemon,
+# rild and the Bluetooth HAL all die in the linker.
+PRODUCT_PACKAGES += libbase_legacy_compat
+
 # Fallback thermal HAL 1.0 service. The manifest declares android.hardware.thermal@1.0
 # but this device ships no vendor thermal HAL, so HIDL getService() blocks and
 # HardwarePropertiesManagerService/Watchdog kills system_server during boot.
@@ -193,8 +199,12 @@ PRODUCT_PACKAGES += \
     android.hardware.graphics.composer@2.1-service \
     android.hardware.graphics.composer@2.1-impl \
     android.hardware.memtrack@1.0-service \
-    android.hardware.memtrack@1.0-impl \
-    libwifi-hal
+    android.hardware.memtrack@1.0-impl
+
+# Do not add the AOSP libwifi-hal here: it is the stub implementation whose
+# init_wifi_vendor_hal_func_table() returns WIFI_ERROR_NOT_SUPPORTED and it
+# installs over the stock MTK libwifi-hal.so blob, which the stock Wi-Fi HAL
+# needs to reach the driver.
 
 # Trusty-backed keymaster service; its AOSP module also installs the
 # libkeymaster3device and libtrusty vendor variants.
