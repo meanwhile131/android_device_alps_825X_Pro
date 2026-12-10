@@ -144,3 +144,9 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.vendor.sim_refresh_reset_by_modem=1
 
 PRODUCT_PACKAGES += android.hardware.power@1.0-impl
+
+# The stock audio HAL service also registers the effect factory, which it loads
+# over HIDL passthrough. Ship the reference effect HAL implementation for it.
+PRODUCT_PACKAGES += \
+    android.hardware.audio.effect@4.0-impl \
+    libaudio_vndk28_compat

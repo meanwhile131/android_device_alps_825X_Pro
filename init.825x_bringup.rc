@@ -1,11 +1,16 @@
 # The platform-only precompiled sepolicy has no domains for the stock vendor
-# HALs, so they end up in the init domain. The audio and light HALs still fail
-# to start that way, hence the explicit copies below.
+# HALs, so they end up in the init domain. The light HAL still fails to start
+# that way, hence the explicit copy below.
+
 service vendor_audio_hal_fix /vendor/bin/hw/android.hardware.audio@4.0-service-mediatek
     class hal
     user root
     group root
     seclabel u:r:init:s0
+    # The prebuilt impls link against the pre-Q audio common util ABI, which the
+    # Q lib only exports in the 'implementation' namespace; the shim re-exports
+    # the old symbols.
+    setenv LD_PRELOAD libaudio_vndk28_compat.so
 
 service vendor_light_hal_fix /vendor/bin/hw/android.hardware.light@2.0-service-mediatek
     class hal

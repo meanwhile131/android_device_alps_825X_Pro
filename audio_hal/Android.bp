@@ -1,0 +1,23 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// Preloaded into the stock audio HAL service (see init.825x_bringup.rc) to
+// re-export the pre-Q HidlUtils ABI the prebuilt MTK audio HAL impls need.
+cc_library_shared {
+    name: "libaudio_vndk28_compat",
+    vendor: true,
+    srcs: [
+        "CompatHidlUtils.cpp",
+    ],
+
+    shared_libs: [
+        "android.hardware.audio.common@4.0",
+        "android.hardware.audio.common@4.0-util",
+    ],
+
+    header_libs: [
+        "libaudio_system_headers",
+    ],
+}

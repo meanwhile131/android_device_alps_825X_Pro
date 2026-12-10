@@ -23,6 +23,10 @@ TARGET_2ND_CPU_VARIANT_RUNTIME := generic
 # APEX
 OVERRIDE_TARGET_FLATTEN_APEX := true
 
+# Audio
+# The stock vendor ships XML audio policy configuration, not legacy .conf.
+USE_XML_AUDIO_POLICY_CONF := 1
+
 # Bootloader
 TARGET_BOOTLOADER_BOARD_NAME := ac8257_demo
 TARGET_NO_BOOTLOADER := true
