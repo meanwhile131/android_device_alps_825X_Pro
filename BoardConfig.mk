@@ -96,8 +96,10 @@ TARGET_KERNEL_SOURCE := kernel/alps/825X_Pro
 # Source-built kernel (no prebuilt blob). CONFIG_MTK_DM_VERITY_OFF and
 # CONFIG_MODULE_FORCE_LOAD are set in kernel/alps/825X_Pro 825X_Pro_defconfig.
 TARGET_KERNEL_CLANG_COMPILE := true
-TARGET_KERNEL_CLANG_VERSION := 6.0.2
-TARGET_KERNEL_CROSS_COMPILE_PREFIX := aarch64-linux-android-
+TARGET_KERNEL_CLANG_VERSION := r353983c1
+# Leave TARGET_KERNEL_CROSS_COMPILE_PREFIX unset. BoardConfigKernel.mk then
+# passes the absolute prebuilt GCC path as CROSS_COMPILE, which keeps the
+# kernel binutils out of the PATH interposer.
 # kernel.mk builds CC as "ccache clang"; with ccache disabled the leading space
 # makes the kernel's Kconfig cc-name probe miss clang and skip -no-integrated-as.
 KERNEL_CC := CC=clang
@@ -113,9 +115,6 @@ TARGET_KERNEL_ADDITIONAL_FLAGS += ROOTDIR=$(PWD)
 # modules are copied by PRODUCT_COPY_FILES but get erased unless listed here;
 # without wmt_drv.ko and bt_drv.ko the BT HAL has no /dev/stpbt and aborts.
 BOARD_VENDOR_KERNEL_MODULES := \
-    out/target/product/825X_Pro/obj/KERNEL_OBJ/drivers/media/usb/gspca/gspca_main.ko \
-    out/target/product/825X_Pro/obj/KERNEL_OBJ/net/ipv4/tcp_htcp.ko \
-    out/target/product/825X_Pro/obj/KERNEL_OBJ/net/ipv4/tcp_westwood.ko \
     vendor/alps/825X_Pro/proprietary/vendor/lib/modules/wmt_drv.ko \
     vendor/alps/825X_Pro/proprietary/vendor/lib/modules/bt_drv.ko \
     vendor/alps/825X_Pro/proprietary/vendor/lib/modules/wmt_chrdev_wifi.ko \
