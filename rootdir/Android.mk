@@ -178,3 +178,12 @@ LOCAL_MODULE_CLASS := ETC
 LOCAL_SRC_FILES    := etc/fstab.ac8257
 LOCAL_MODULE_PATH  := $(TARGET_OUT_VENDOR)/etc
 include $(BUILD_PREBUILT)
+
+# Overrides the stock Trusty IPC device permissions from /vendor/ueventd.rc
+include $(CLEAR_VARS)
+LOCAL_MODULE       := ueventd.rc
+LOCAL_MODULE_TAGS  := optional
+LOCAL_MODULE_CLASS := ETC
+LOCAL_SRC_FILES    := etc/ueventd.odm.rc
+LOCAL_MODULE_PATH  := $(TARGET_ROOT_OUT)/odm
+include $(BUILD_PREBUILT)

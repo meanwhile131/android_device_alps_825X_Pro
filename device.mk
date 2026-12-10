@@ -19,8 +19,9 @@ PRODUCT_PACKAGES += \
     android.hardware.configstore@1.1-service \
     configstore@1.1.policy
 PRODUCT_COPY_FILES += \
-    device/alps/825X_Pro/android.hardware.power@1.0-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.power@1.0-service.rc \
     device/alps/825X_Pro/init.825x_bringup.rc:system/etc/init/init.825x_bringup.rc \
+    device/alps/825X_Pro/rootdir/etc/rild_override.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/rild_override.rc \
+    device/alps/825X_Pro/rootdir/etc/health-hal-2-0.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/health-hal-2-0.rc \
     device/alps/825X_Pro/rootdir/etc/init.d/89imsfix.sh:system/etc/init.d/89imsfix.sh \
     device/alps/825X_Pro/permissions/android.software.print.xml:system/etc/permissions/android.software.print.xml
 
@@ -80,6 +81,7 @@ PRODUCT_PACKAGES += \
     touch_abs \
     touch_flip \
     touch_flip_recovery \
+    ueventd.rc \
 
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \
@@ -150,3 +152,44 @@ PRODUCT_PACKAGES += android.hardware.power@1.0-impl
 PRODUCT_PACKAGES += \
     android.hardware.audio.effect@4.0-impl \
     libaudio_vndk28_compat
+
+# Fallback thermal HAL 1.0 service. The manifest declares android.hardware.thermal@1.0
+# but this device ships no vendor thermal HAL, so HIDL getService() blocks and
+# HardwarePropertiesManagerService/Watchdog kills system_server during boot.
+# Use a local binderized stub (not the passthrough default service, which needs a
+# legacy thermal.*.so module that this MT8163 platform does not provide).
+PRODUCT_PACKAGES += \
+    android.hardware.thermal@1.0-service.825X_Pro
+
+# Pulls the vendor variants of the VNDK libraries used by the prebuilt
+# graphics and audio HALs into vendor.img (see vndk_deps/Android.mk).
+PRODUCT_PACKAGES += vndk-deps
+
+# Vendor libutilscallstack without the libbacktrace dependency, which would
+# load the vndk-sp-29 libunwindstack next to the stock one libladder needs
+# (see libutilscallstack/Android.mk).
+PRODUCT_PACKAGES += libutilscallstack_vendor
+
+# The stock gatekeeper HAL implementation is a prebuilt, so start it with the
+# standard HIDL service instead of the stock service binary.
+PRODUCT_PACKAGES += \
+    android.hardware.gatekeeper@1.0-service \
+    android.hardware.gatekeeper@1.0-impl \
+    gatekeeper.trusty
+
+# Stock display HAL packaging was removed; keep the source HIDL service and impl.
+# Mapper@2.0 is passthrough (manifest) and allocator@2.0 is hwbinder; both are
+# required by HWC2/SurfaceFlinger composer resource creation.
+PRODUCT_PACKAGES += \
+    android.hardware.graphics.allocator@2.0-impl \
+    android.hardware.graphics.allocator@2.0-service \
+    android.hardware.graphics.mapper@2.0-impl \
+    android.hardware.graphics.composer@2.1-service \
+    android.hardware.graphics.composer@2.1-impl \
+    android.hardware.memtrack@1.0-service \
+    android.hardware.memtrack@1.0-impl \
+    libwifi-hal
+
+# Trusty-backed keymaster service; its AOSP module also installs the
+# libkeymaster3device and libtrusty vendor variants.
+PRODUCT_PACKAGES += android.hardware.keymaster@3.0-service.trusty

@@ -6,3 +6,6 @@
 /system/bin/touch_flip u:object_r:touch_flip_exec:s0
 /sbin/touch_flip u:object_r:touch_flip_exec:s0
 /system/bin/mcu_keys  u:object_r:mcu_keys_exec:s0
+
+# Trusty IPC (used by keymaster/gatekeeper HALs)
+/dev/trusty-ipc-dev0      u:object_r:tee_device:s0

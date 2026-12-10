@@ -1,0 +1,6 @@
+# The stock MediaTek rild.rc (installed as rild-mtk.rc) starts mtkfusionrild.
+# The AOSP rild service from hardware/ril/rild would compete for the RIL
+# sockets, so replace its definition with a disabled one.
+service vendor.ril-daemon /vendor/bin/hw/rild
+    override
+    disabled

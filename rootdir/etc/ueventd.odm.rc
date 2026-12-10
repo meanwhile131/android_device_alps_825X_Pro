@@ -1,0 +1,4 @@
+# The stock /vendor/ueventd.rc creates the Trusty IPC device as system:system,
+# but the AOSP keymaster service runs as nobody:drmrpc. This file is parsed
+# after /vendor/ueventd.rc and takes precedence.
+/dev/trusty-ipc-dev0      0660   system     drmrpc
