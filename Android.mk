@@ -27,7 +27,7 @@ include $(call all-subdir-makefiles,$(LOCAL_PATH))
 _825X_ROOT_SETUP  := $(TARGET_ROOT_OUT)/init.environ.rc
 _825X_ODM_ETC     := $(TARGET_ROOT_OUT)/odm/etc
 _825X_PRECOMPILED_SEPOLICY := $(call intermediates-dir-for,ETC,precompiled_sepolicy)/precompiled_sepolicy
-_825X_PRECOMPILED_SHA := $(call intermediates-dir-for,ETC,precompiled_sepolicy.plat_and_mapping.sha256)/precompiled_sepolicy.plat_and_mapping.sha256
+_825X_PRECOMPILED_SHA := $(call intermediates-dir-for,ETC,precompiled_sepolicy.plat_sepolicy_and_mapping.sha256)/precompiled_sepolicy.plat_sepolicy_and_mapping.sha256
 $(_825X_ODM_ETC): $(_825X_ROOT_SETUP) $(_825X_PRECOMPILED_SEPOLICY) $(_825X_PRECOMPILED_SHA)
 	$(hide) rm -rf $@
 	$(hide) mkdir -p $@/selinux
@@ -46,8 +46,8 @@ _825X_SELINUX_FILES := \
 _825X_SELINUX_STAMP := $(PRODUCT_OUT)/.vendor_selinux_blobs.stamp
 
 $(_825X_SELINUX_STAMP): \
-    $(addprefix $(TARGET_OUT_VENDOR)/etc/selinux/,$(_825X_SELINUX_FILES)) \
     $(addprefix $(_825X_SELINUX_SRC)/,$(_825X_SELINUX_FILES))
+	$(hide) mkdir -p $(TARGET_OUT_VENDOR)/etc/selinux
 	$(hide) cp -f $(addprefix $(_825X_SELINUX_SRC)/,$(_825X_SELINUX_FILES)) \
 	    $(TARGET_OUT_VENDOR)/etc/selinux/
 	$(hide) touch $@

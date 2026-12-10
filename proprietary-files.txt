@@ -25,23 +25,12 @@
 lib/libts59xhw.so
 
 # Audio
-lib/vndk-28/android.hardware.audio.common-util.so
-lib/vndk-28/android.hardware.audio.common@2.0-util.so
-lib/vndk-28/android.hardware.audio.common@4.0-util.so
-lib64/vndk-28/android.hardware.audio.common-util.so
-lib64/vndk-28/android.hardware.audio.common@2.0-util.so
-lib64/vndk-28/android.hardware.audio.common@4.0-util.so
 vendor/bin/hw/android.hardware.audio@4.0-service-mediatek
 vendor/etc/init/android.hardware.audio@4.0-service-mediatek.rc
-vendor/lib/hw/android.hardware.audio.effect@4.0-impl.so
 vendor/lib/hw/audio.primary.ac8257.so
-vendor/lib/hw/audio.primary.default.so
 vendor/lib/hw/audio.r_submix.ac8257.so
-vendor/lib/hw/audio.r_submix.default.so
 vendor/lib/hw/audio.usb.ac8257.so
-vendor/lib/hw/audio.usb.default.so
 vendor/lib/libaedv.so
-vendor/lib/libalsautils.so
 vendor/lib/libaudiocustparam_vendor.so
 vendor/lib/libaudiotoolkit_vendor.so
 vendor/lib/libccci_util.so
@@ -51,18 +40,12 @@ vendor/lib/libmtkaudio_utils_vendor.so
 vendor/lib/libnvram.so
 vendor/lib/libnvram_platform.so
 vendor/lib/libnvram_sec.so
-vendor/lib/libtinyxml.so
 vendor/lib/vendor.mediatek.hardware.audio@4.1.so
 vendor/lib/vendor.mediatek.hardware.power@2.0.so
-vendor/lib64/hw/android.hardware.audio.effect@4.0-impl.so
 vendor/lib64/hw/audio.primary.ac8257.so
-vendor/lib64/hw/audio.primary.default.so
 vendor/lib64/hw/audio.r_submix.ac8257.so
-vendor/lib64/hw/audio.r_submix.default.so
 vendor/lib64/hw/audio.usb.ac8257.so
-vendor/lib64/hw/audio.usb.default.so
 vendor/lib64/libaedv.so
-vendor/lib64/libalsautils.so
 vendor/lib64/libaudiocustparam_vendor.so
 vendor/lib64/libaudiotoolkit_vendor.so
 vendor/lib64/libccci_util.so
@@ -72,13 +55,8 @@ vendor/lib64/libmtkaudio_utils_vendor.so
 vendor/lib64/libnvram.so
 vendor/lib64/libnvram_platform.so
 vendor/lib64/libnvram_sec.so
-vendor/lib64/libtinyxml.so
 vendor/lib64/vendor.mediatek.hardware.audio@4.1.so
 vendor/lib64/vendor.mediatek.hardware.power@2.0.so
-
-# Audio (FX modules)
-vendor/lib/soundfx/libdynproc.so
-vendor/lib64/soundfx/libdynproc.so
 
 # Audio configs
 etc/a2dp_audio_policy_configuration.xml
@@ -270,7 +248,6 @@ vendor/lib/libmtkcam_sysutils.so
 vendor/lib/libmtkcam_tuning_utils.so
 vendor/lib/libnvramagentclient.so
 vendor/lib/libpq_prot.so
-vendor/lib/libsensorndkbridge.so
 vendor/lib/libvcodec_utility.so
 vendor/lib/n4_yuv_IdxMgr.so
 vendor/lib/tp2850_yuv_IdxMgr.so
@@ -388,7 +365,6 @@ vendor/lib64/libmtkcam_tuning_utils.so
 vendor/lib64/libmtkcam_ulog.so
 vendor/lib64/libnvramagentclient.so
 vendor/lib64/libpq_prot.so
-vendor/lib64/libsensorndkbridge.so
 vendor/lib64/libstereoinfoaccessor_vsdof.so
 vendor/lib64/libvcodec_utility.so
 vendor/lib64/n4_yuv_IdxMgr.so
@@ -401,52 +377,32 @@ vendor/lib64/vendor.mediatek.hardware.camera.lomoeffect@1.0.so
 vendor/lib64/vendor.mediatek.hardware.camera.security@1.0.so
 vendor/lib64/vendor.mediatek.hardware.power@1.1.so
 
-# CAS
-vendor/bin/hw/android.hardware.cas@1.0-service
-vendor/etc/init/android.hardware.cas@1.0-service.rc
-
-vendor/lib64/libhwminijail.so
-
 # Display
-lib/egl/libGLES_android.so
 lib/vendor.mediatek.hardware.mms@1.0.so
 lib/vendor.mediatek.hardware.mms@1.1.so
 lib/vendor.mediatek.hardware.pq@2.0.so
 lib/vendor.mediatek.hardware.pq@2.1.so
 lib/vendor.mediatek.hardware.pq@2.2.so
-lib64/egl/libGLES_android.so
 lib64/vendor.mediatek.hardware.mms@1.0.so
 lib64/vendor.mediatek.hardware.mms@1.1.so
 lib64/vendor.mediatek.hardware.pq@2.0.so
 lib64/vendor.mediatek.hardware.pq@2.1.so
 lib64/vendor.mediatek.hardware.pq@2.2.so
-vendor/bin/hw/android.hardware.graphics.allocator@2.0-service
-vendor/bin/hw/android.hardware.graphics.composer@2.1-service
-vendor/bin/hw/android.hardware.memtrack@1.0-service
 vendor/bin/hw/vendor.mediatek.hardware.mms@1.1-service
 vendor/bin/hw/vendor.mediatek.hardware.pq@2.2-service
-vendor/etc/init/android.hardware.graphics.allocator@2.0-service.rc
-vendor/etc/init/android.hardware.graphics.composer@2.1-service.rc
-vendor/etc/init/android.hardware.memtrack@1.0-service.rc
 vendor/etc/init/vendor.mediatek.hardware.mms@1.1-service.rc
 vendor/etc/init/vendor.mediatek.hardware.pq@2.2-service.rc
 vendor/lib/egl/egl.cfg
 vendor/lib/egl/libEGL_mtk.so
 vendor/lib/egl/libGLESv1_CM_mtk.so
 vendor/lib/egl/libGLESv2_mtk.so
-vendor/lib/hw/android.hardware.graphics.allocator@2.0-impl.so
-vendor/lib/hw/android.hardware.graphics.composer@2.1-impl.so
-vendor/lib/hw/android.hardware.graphics.mapper@2.0-impl.so
-vendor/lib/hw/android.hardware.memtrack@1.0-impl.so
 vendor/lib/hw/gralloc.ac8257.so
-vendor/lib/hw/gralloc.default.so
 vendor/lib/hw/memtrack.ac8257.so
 vendor/lib/hw/vendor.mediatek.hardware.mms@1.1-impl.so
 vendor/lib/hw/vendor.mediatek.hardware.pq@2.2-impl.so
 vendor/lib/libIMGegl.so
 vendor/lib/libglslcompiler.so
 vendor/lib/libgpu_aux.so
-vendor/lib/libhwc2onfbadapter.so
 vendor/lib/libmemtrack_GL.so
 vendor/lib/libsrv_um.so
 vendor/lib/libtqvalidate.so
@@ -459,12 +415,7 @@ vendor/lib/vendor.mediatek.hardware.pq@2.2.so
 vendor/lib64/egl/libEGL_mtk.so
 vendor/lib64/egl/libGLESv1_CM_mtk.so
 vendor/lib64/egl/libGLESv2_mtk.so
-vendor/lib64/hw/android.hardware.graphics.allocator@2.0-impl.so
-vendor/lib64/hw/android.hardware.graphics.composer@2.1-impl.so
-vendor/lib64/hw/android.hardware.graphics.mapper@2.0-impl.so
-vendor/lib64/hw/android.hardware.memtrack@1.0-impl.so
 vendor/lib64/hw/gralloc.ac8257.so
-vendor/lib64/hw/gralloc.default.so
 vendor/lib64/hw/hwcomposer.ac8257.so
 vendor/lib64/hw/memtrack.ac8257.so
 vendor/lib64/hw/vendor.mediatek.hardware.mms@1.1-impl.so
@@ -472,7 +423,6 @@ vendor/lib64/hw/vendor.mediatek.hardware.pq@2.2-impl.so
 vendor/lib64/libIMGegl.so
 vendor/lib64/libglslcompiler.so
 vendor/lib64/libgpu_aux.so
-vendor/lib64/libhwc2onfbadapter.so
 vendor/lib64/libmemtrack_GL.so
 vendor/lib64/libsrv_um.so
 vendor/lib64/libtqvalidate.so
@@ -485,37 +435,20 @@ vendor/lib64/vendor.mediatek.hardware.pq@2.1.so
 vendor/lib64/vendor.mediatek.hardware.pq@2.2.so
 
 # DRM
-vendor/bin/hw/android.hardware.drm@1.0-service
 vendor/bin/hw/android.hardware.drm@1.1-service.clearkey
 vendor/bin/hw/android.hardware.drm@1.1-service.widevine
-vendor/etc/init/android.hardware.drm@1.0-service.rc
 vendor/etc/init/android.hardware.drm@1.1-service.clearkey.rc
 vendor/etc/init/android.hardware.drm@1.1-service.widevine.rc
-vendor/lib/hw/android.hardware.drm@1.0-impl.so
-vendor/lib/mediacas/libclearkeycasplugin.so
-vendor/lib/mediadrm/libdrmclearkeyplugin.so
-vendor/lib/mediadrm/libmockdrmcryptoplugin.so
 vendor/lib/mediadrm/libwvdrmengine.so
 vendor/lib/libwvhidl.so
-vendor/lib64/mediacas/libclearkeycasplugin.so
-vendor/lib64/mediadrm/libdrmclearkeyplugin.so
-vendor/lib64/mediadrm/libmockdrmcryptoplugin.so
 vendor/lib64/mediadrm/libwvdrmengine.so
 vendor/lib64/libwvhidl.so
 
 # Gatekeeper
-vendor/bin/hw/android.hardware.gatekeeper@1.0-service
-vendor/etc/init/android.hardware.gatekeeper@1.0-service.rc
-vendor/lib/hw/android.hardware.gatekeeper@1.0-impl.so
 vendor/lib/hw/gatekeeper.default.so
-vendor/lib/hw/gatekeeper.trusty.so
 vendor/lib/hw/libSoftGatekeeper.so
-vendor/lib/libtrusty.so
-vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so
 vendor/lib64/hw/gatekeeper.default.so
-vendor/lib64/hw/gatekeeper.trusty.so
 vendor/lib64/hw/libSoftGatekeeper.so
-vendor/lib64/libtrusty.so
 
 # GNSS
 vendor/bin/mnld
@@ -529,22 +462,17 @@ vendor/lib/libmnl.so
 vendor/lib64/hw/gps.default.so
 
 # Health
-vendor/bin/hw/android.hardware.health@2.0-service
 vendor/bin/hw/android.hardware.health@2.0-service.override
 vendor/bin/fuelgauged
-vendor/etc/init/android.hardware.health@2.0-service.rc
 vendor/etc/init/fuelgauged_init.rc
 
 # Keymaster
-vendor/bin/hw/android.hardware.keymaster@3.0-service.trusty
 vendor/bin/hw/vendor.mediatek.hardware.keymaster_attestation@1.1-service
-vendor/etc/init/android.hardware.keymaster@3.0-service.trusty.rc
 vendor/etc/init/vendor.mediatek.hardware.keymaster_attestation@1.1-service.rc
 vendor/lib/hw/vendor.mediatek.hardware.keymaster_attestation@1.1-impl.so
 vendor/lib/vendor.mediatek.hardware.keymaster_attestation@1.0.so
 vendor/lib/vendor.mediatek.hardware.keymaster_attestation@1.1.so
 vendor/lib64/hw/vendor.mediatek.hardware.keymaster_attestation@1.1-impl.so
-vendor/lib64/libkeymaster3device.so
 vendor/lib64/vendor.mediatek.hardware.keymaster_attestation@1.0.so
 vendor/lib64/vendor.mediatek.hardware.keymaster_attestation@1.1.so
 
@@ -554,19 +482,10 @@ vendor/etc/init/android.hardware.light@2.0-service-mediatek.rc
 vendor/lib/hw/lights.ac8257.so
 vendor/lib64/hw/lights.ac8257.so
 
-# Local time
-vendor/lib/hw/local_time.default.so
-vendor/lib64/hw/local_time.default.so
-
 # Media
-etc/seccomp_policy/mediacodec.policy
 lib/libmediaextractor.so
-lib/libstagefright_codecbase.so
 lib/libstagefright_wfd_mtk.so
 lib64/libmediaextractor.so
-lib64/libstagefright_codecbase.so
-vendor/bin/hw/android.hardware.media.omx@1.0-service
-vendor/etc/init/android.hardware.media.omx@1.0-service.rc
 vendor/etc/seccomp_policy/mediacodec.policy
 vendor/lib/libJpgDecPipe.so
 vendor/lib/libMtkOmxAdpcmDec.so
@@ -632,9 +551,7 @@ vendor/lib64/vendor.mediatek.hardware.nvram@1.1.so
 
 # Power
 vendor/lib/hw/power.ac8257.so
-vendor/lib/hw/power.default.so
 vendor/lib64/hw/power.ac8257.so
-vendor/lib64/hw/power.default.so
 
 # Radio
 vendor/bin/hw/mtkfusionrild
@@ -646,7 +563,7 @@ vendor/etc/init/init.cccifsd.rc
 vendor/etc/init/init.cccimdinit.rc
 vendor/etc/init/init.cccirpcd.rc
 vendor/etc/init/init.md_apps.rc
-vendor/etc/init/rild.rc
+vendor/etc/init/rild.rc:vendor/etc/init/rild-mtk.rc
 vendor/lib/libmtkcutils.so
 vendor/lib/libmtkhardware_legacy.so
 vendor/lib/libmtkproperty.so
@@ -725,29 +642,17 @@ vendor/lib64/libverno.so
 vendor/lib64/libwo.so
 vendor/lib64/vendor.mediatek.hardware.videotelephony@1.0.so
 
-# RenderScript
-vendor/lib/hw/android.hardware.renderscript@1.0-impl.so
-vendor/lib64/hw/android.hardware.renderscript@1.0-impl.so
-
 # Soundtrigger
 vendor/lib/hw/sound_trigger.primary.ac8257.so
 vendor/lib64/hw/sound_trigger.primary.ac8257.so
 
 # Thermal
-vendor/bin/hw/android.hardware.thermal@1.0-service
-vendor/etc/init/android.hardware.thermal@1.0-service.rc
-vendor/lib/hw/android.hardware.thermal@1.0-impl.so
 vendor/lib/hw/thermal.ac8257.so
-vendor/lib64/hw/android.hardware.thermal@1.0-impl.so
 vendor/lib64/hw/thermal.ac8257.so
 
 # USB
 vendor/bin/hw/android.hardware.usb@1.1-service-mediatek
 vendor/etc/init/android.hardware.usb@1.1-service-mediatek.rc
-
-# Vibrator
-vendor/lib/hw/vibrator.default.so
-vendor/lib64/hw/vibrator.default.so
 
 # Wi-Fi
 vendor/bin/hw/android.hardware.wifi@1.0-service-mediatek
@@ -761,9 +666,6 @@ vendor/bin/wpa_cli
 vendor/etc/init/android.hardware.wifi@1.0-service-mediatek.rc
 vendor/etc/init/init.wlan_drv.rc
 vendor/etc/init/wlan_assistant.rc
-vendor/lib64/libkeystore-engine-wifi-hidl.so
-vendor/lib64/libkeystore-wifi-hidl.so
-vendor/lib64/libwifi-hal.so
 vendor/lib64/vendor.mediatek.hardware.wifi.hostapd@2.0.so
 vendor/lib64/vendor.mediatek.hardware.wifi.supplicant@2.0.so
 
@@ -815,7 +717,6 @@ vendor/bin/netdagent
 vendor/bin/netdc
 vendor/bin/rotationd
 vendor/bin/rttv
-vendor/bin/storageproxyd
 vendor/bin/thermal
 vendor/bin/thermal_manager
 vendor/bin/thermalloadalgod
@@ -868,7 +769,6 @@ vendor/etc/init/vendor.mediatek.hardware.log@1.0-service.rc
 vendor/etc/init/vendor.mediatek.hardware.mtkcodecservice@1.1-service.rc
 vendor/etc/init/vendor.mediatek.hardware.power@2.0-init.rc
 vendor/etc/init/vendor.mediatek.hardware.power@2.0-service.rc
-vendor/etc/init/vndservicemanager.rc
 vendor/etc/ipsec/ipsec.d/cacerts/DigiCertGlobalRootCA.crt
 vendor/etc/ipsec/ipsec.d/cacerts/DigiCertGlobalRootG2.crt
 vendor/etc/ipsec/ipsec.d/cacerts/DigiCertGlobalRootG3.crt
@@ -928,11 +828,9 @@ vendor/etc/ecc_list_OP09.xml
 vendor/etc/ecc_list_OP12.xml
 vendor/etc/ecc_list_OP17.xml
 vendor/etc/ecc_list_OP18.xml
-vendor/etc/fstab.ac8257
 vendor/etc/fstab.enableswap
 vendor/etc/fstb.cfg
 vendor/etc/fteh.cfg
-vendor/etc/mkshrc
 vendor/etc/mtk_omx_core.cfg
 vendor/etc/partition_permission.sh
 vendor/etc/power_whitelist_cfg.xml
@@ -962,7 +860,6 @@ vendor/firmware/soc1_0_patch_mcu_1_1_hdr.bin
 vendor/firmware/soc1_0_ram_bt_1_1_hdr.bin
 vendor/firmware/soc1_0_ram_mcu_1_1_hdr.bin
 vendor/firmware/soc1_0_ram_wifi_1_1_hdr.bin
-vendor/lib/hw/audio_policy.stub.so
 vendor/lib/hw/dfps.ac8257.so
 vendor/lib/hw/flp.default.so
 vendor/lib/hw/vendor.mediatek.hardware.dfps@1.0-impl.so
@@ -1070,7 +967,6 @@ vendor/lib/vendor.autochips.hardware.metalogo@1.0-impl.so
 vendor/lib/vendor.autochips.hardware.metalogo@1.0.so
 vendor/lib/vendor.mediatek.hardware.apmonitor@1.0.so
 vendor/lib/vendor.mediatek.hardware.dfps@1.0.so
-vendor/lib64/hw/audio_policy.stub.so
 vendor/lib64/hw/dfps.ac8257.so
 vendor/lib64/hw/flp.default.so
 vendor/lib64/hw/vendor.mediatek.hardware.camera.ccap@1.0-impl.so
@@ -1233,17 +1129,14 @@ vendor/odm/etc/vintf/manifest_tsts
 # (removed for LineageOS: prebuilt APK, use BUILD_PREBUILT) vendor/priv-app/Specision/Specision.apk
 # (removed for LineageOS: stock app asset not shipped) vendor/priv-app/youtube/lib/arm/libcronet.62.0.3202.13.so
 # (removed for LineageOS: stock app asset not shipped) vendor/priv-app/youtube/lib/arm/libdrishti_jni_native.so
-# (removed for LineageOS: stock app asset not shipped) vendor/priv-app/youtube/lib/arm/libfilterframework_jni.so
-# (removed for LineageOS: stock app asset not shipped) vendor/priv-app/youtube/lib/arm/libgvr.so
-# (removed for LineageOS: stock app asset not shipped) vendor/priv-app/youtube/lib/arm/libgvr_audio.so
-# (removed for LineageOS: stock app asset not shipped) vendor/priv-app/youtube/lib/arm/libluajit.so
+# (removed for LineageOS: stock app asset not shipped) vendor/priv-app/youtube/lib/arm/libfilter (removed for LineageOS: stock app asset not shipped) vendor/priv-app/youtube/lib/arm/libluajit.so
 # (removed for LineageOS: stock app asset not shipped) vendor/priv-app/youtube/lib/arm/libmoxie.so
 # (removed for LineageOS: stock app asset not shipped) vendor/priv-app/youtube/lib/arm/libvpx.so
 # (removed for LineageOS: stock app asset not shipped) vendor/priv-app/youtube/lib/arm/libvpxJNI.so
 # (removed for LineageOS: stock app asset not shipped) vendor/priv-app/youtube/lib/arm/libwebp_android.so
 # (removed for LineageOS: stock app asset not shipped) vendor/priv-app/youtube/lib/arm/libyoga.so
 # (removed for LineageOS: prebuilt APK, use BUILD_PREBUILT) vendor/priv-app/youtube/youtube.apk
-# (removed for LineageOS: stock app asset not shipped) vendor/res/images/lcd_test_00.png
+# (remp asset not shipped) vendor/res/images/lcd_test_00.png
 # (removed for LineageOS: stock app asset not shipped) vendor/res/images/lcd_test_01.png
 # (removed for LineageOS: stock app asset not shipped) vendor/res/images/lcd_test_02.png
 # (removed for LineageOS: stock app asset not shipped) vendor/res/sound/CA2CA.ogg
@@ -1267,12 +1160,13 @@ vendor/lib64/hw/android.hardware.audio@4.0-impl-mediatek.so
 vendor/lib64/hw/android.hardware.bluetooth@1.0-impl-mediatek.so
 vendor/lib64/hw/android.hardware.camera.provider@2.4-impl-mediatek.so
 vendor/lib64/hw/android.hardware.light@2.0-impl-mediatek.so
-vendor/lib/libdrm.so
 vendor/lib/libpixelflinger.so
-vendor/lib/libtinycompress.so
-vendor/lib64/libdrm.so
 vendor/lib64/libpixelflinger.so
-vendor/lib64/libtinycompress.so
+# VNDK-SP libunwindstack from the stock system image (vndk-sp-28). The
+# platform libunwindstack no longer exports unwindstack::Maps::~Maps, which
+# libladder (MTK graphics/audio) links against.
+lib/vndk-sp-28/libunwindstack.so:vendor/lib/libunwindstack.so
+lib64/vndk-sp-28/libunwindstack.so:vendor/lib64/libunwindstack.so
 vendor/etc/permissions/android.hardware.bluetooth.xml
 vendor/etc/permissions/android.hardware.sensor.light.xml
 vendor/etc/permissions/android.hardware.sensor.proximity.xml
@@ -1282,19 +1176,6 @@ vendor/etc/permissions/android.software.verified_boot.xml
 vendor/etc/permissions/android.hardware.telephony.gsm.xml
 vendor/etc/permissions/android.hardware.touchscreen.xml
 vendor/etc/permissions/android.hardware.location.gps.xml
-vendor/etc/permissions/handheld_core_hardware.xml
-vendor/etc/permissions/android.hardware.camera.xml
-vendor/etc/permissions/pms_sysapp_removable_vendor_list.txt
-vendor/etc/permissions/android.hardware.wifi.direct.xml
-vendor/etc/permissions/android.hardware.wifi.xml
-vendor/etc/permissions/android.hardware.audio.low_latency.xml
-vendor/etc/permissions/android.hardware.opengles.aep.xml
-vendor/etc/permissions/android.hardware.usb.accessory.xml
-vendor/etc/permissions/android.hardware.sensor.stepcounter.xml
-vendor/etc/permissions/android.hardware.sensor.barometer.xml
-vendor/etc/permissions/android.software.live_wallpaper.xml
-vendor/etc/permissions/android.hardware.bluetooth_le.xml
-vendor/etc/permissions/android.hardware.sensor.stepdetector.xml
-vendor/etc/permissions/android.hardware.sensor.accelerometer.xml
+vendor/etc/permissions/handheldxml
 
 vendor/ueventd.rc
