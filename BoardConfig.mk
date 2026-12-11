@@ -84,10 +84,6 @@ BOARD_MKBOOTIMG_ARGS += --tags_offset 0x07808000
 # Image.gz alone drops the appended ac8257.dtb from the kernel image; LK then
 # boots without a DTB and the panel never initializes.
 BOARD_KERNEL_IMAGE_NAME := Image.gz-dtb
-# Stock DTBO (BOARD_PREBUILT_DTBOIMAGE below) drives the DTBO partition and
-# recovery DTBO. BOARD_KERNEL_SEPARATED_DTBO would additionally enable
-# dtbo.mk's kernel-DTS generator, which writes a 32-byte empty table when the
-# prebuilt kernel is used.
 TARGET_KERNEL_CONFIG := 825X_Pro_defconfig
 # Exact vendor GPL sources for this kernel are synced to kernel/alps/825X_Pro
 # (see .repo/local_manifests/ac8257_demo.xml). The defconfig is the stock
@@ -124,13 +120,17 @@ BOARD_VENDOR_KERNEL_MODULES := \
     vendor/alps/825X_Pro/proprietary/vendor/lib/modules/fpsgo.ko \
     vendor/alps/825X_Pro/proprietary/vendor/lib/modules/met.ko
 
-# Match stock DTBO: ship the verified stock dtbo image for both the dtbo
-# partition and recovery.img's recovery DTBO, instead of source-building the
-# kernel `dtbo.img` (this GPL kernel has no such target). TARGET_NEEDS_DTBOIMAGE
-# is off so kernel.mk doesn't set BOARD_PREBUILT_DTBOIMAGE to a built path or
-# add a source `dtbo.img` rule.
-TARGET_NEEDS_DTBOIMAGE := false
-BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilts/dtbo-pre.img
+# Build the DTBO from the kernel DTS overlay instead of shipping a prebuilt
+# image. The defconfig's CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE_NAMES selects
+# mediatek/ac8257_demo; BOARD_KERNEL_SEPARATED_DTBO makes kernel.mk run `dtbs`
+# in DTBO_OBJ, and BOARD_DTBO_CFG packages the resulting .dtb as the single
+# dtbo entry (id 0) that LK matches against the appended ac8257.dtb.
+# Set only BOARD_KERNEL_SEPARATED_DTBO: kernel.mk tests
+# `ifeq (true,$(filter true,$(TARGET_NEEDS_DTBOIMAGE) $(BOARD_KERNEL_SEPARATED_DTBO)))`,
+# and $(filter) returns every matching word, so enabling both makes the
+# comparison "true true" and silently disables the dtbo build.
+BOARD_KERNEL_SEPARATED_DTBO := true
+BOARD_DTBO_CFG := $(DEVICE_PATH)/configs/dtboimg.cfg
 
 # lineage-sdk's Android.mk (droiddoc target lineage-api-stubs) still reads this
 # make variable, but it was left undefined when the platform library moved to
