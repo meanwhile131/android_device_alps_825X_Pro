@@ -89,6 +89,7 @@ static struct key_map key_map[] = {
     { "navi",   0x00b, KEY_WWW },         /* PKEY_NAVI -> navigator app (configurable via navi_app prop) */
     { "music",  0x01c, KEY_MEDIA },       /* PKEY_MEDIA / MUSIC */
     { "mode",   0x00a, KEY_CONFIG },      /* PKEY_MODE */
+    { "music",   0x00f, KEY_CONFIG },      /* PKEY_MODE */
     { "band",   0x02b, KEY_NEXTSONG },    /* PKEY_RADIO_BAND */
     { "sel",    0x007, KEY_ENTER },       /* PKEY_SET / SEL */
     { "volup",  0x013, KEY_VOLUMEUP },    /* PKEY_VOLUP */
