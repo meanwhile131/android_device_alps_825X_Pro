@@ -72,10 +72,12 @@ $(PRODUCT_OUT)/vendor.img: $(_825X_LIBWIFI_HAL_STAMP)
 _825X_PLAT_FC_TXT := $(call intermediates-dir-for,ETC,file_contexts.bin)/file_contexts.concat.tmp
 _825X_FC_TXT      := $(PRODUCT_OUT)/obj/ETC/file_contexts_825x.concat.tmp
 _825X_FC_BIN      := $(PRODUCT_OUT)/obj/ETC/file_contexts_825x.bin
+_825X_CAMERA_FC   := device/alps/825X_Pro/sepolicy/vendor/file_contexts
 
-$(_825X_FC_TXT): $(_825X_PLAT_FC_TXT) $(_825X_SELINUX_SRC)/vendor_file_contexts
+$(_825X_FC_TXT): $(_825X_PLAT_FC_TXT) $(_825X_SELINUX_SRC)/vendor_file_contexts $(_825X_CAMERA_FC)
 	$(hide) mkdir -p $(dir $@)
-	$(hide) cat $^ > $@
+	$(hide) sed '/camerahalserver/d' $^ > $@
+	$(hide) cat $(_825X_CAMERA_FC) >> $@
 
 $(_825X_FC_BIN): $(_825X_FC_TXT) $(HOST_OUT_EXECUTABLES)/fc_sort $(HOST_OUT_EXECUTABLES)/sefcontext_compile
 	$(hide) $(HOST_OUT_EXECUTABLES)/fc_sort $< $@.sorted

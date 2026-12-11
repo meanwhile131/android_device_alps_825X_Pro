@@ -1,0 +1,2 @@
+# Use Android's camera HAL domain; MediaTek's precompiled policy isn't included.
+/(vendor|system/vendor)/bin/hw/camerahalserver    u:object_r:hal_camera_default_exec:s0

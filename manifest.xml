@@ -18,7 +18,6 @@
         <name>android.hardware.camera.provider</name>
         <transport>hwbinder</transport>
         <fqname>@2.4::ICameraProvider/internal/0</fqname>
-        <fqname>@2.4::ICameraProvider/internal/1</fqname>
     </hal>
     <hal format="hidl">
         <name>android.hardware.cas</name>
