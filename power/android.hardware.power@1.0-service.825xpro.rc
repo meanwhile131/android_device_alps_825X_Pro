@@ -1,0 +1,6 @@
+# Device-local Power HAL 1.0 service. Wraps the legacy power.default.so HAL
+# (no passthrough impl .so to avoid the AOSP default impl's bad destructor).
+service vendor.power-hal-1-0 /vendor/bin/hw/android.hardware.power@1.0-service.825xpro
+    class hal
+    user system
+    group system

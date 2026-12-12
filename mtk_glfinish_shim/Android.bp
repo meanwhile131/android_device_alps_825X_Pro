@@ -1,0 +1,15 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libmtk_glfinish_shim",
+    vendor: false,
+    compile_multilib: "both",
+    srcs: ["mtk_glfinish_shim.c"],
+    shared_libs: [
+        "libc",
+        "libdl",
+    ],
+}

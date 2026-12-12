@@ -1,0 +1,19 @@
+cc_binary {
+    name: "android.hardware.power@1.0-service.825xpro",
+    defaults: ["hidl_defaults"],
+    proprietary: true,
+    relative_install_path: "hw",
+    init_rc: ["android.hardware.power@1.0-service.825xpro.rc"],
+    srcs: [
+        "Power.cpp",
+        "service.cpp",
+    ],
+    shared_libs: [
+        "liblog",
+        "libhardware",
+        "libhidlbase",
+        "libhidltransport",
+        "libutils",
+        "android.hardware.power@1.0",
+    ],
+}

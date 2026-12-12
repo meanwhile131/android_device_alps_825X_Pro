@@ -16,6 +16,10 @@ wifi.direct.interface=p2p0
 wifi.interface=wlan0
 wifi.tethering.interface=ap0
 
+# Bionic fdsan: the prebuilt MTK wifi@1.0-service-mediatek closes a DIR*-owned
+# fd during ringbuffer tombstone cleanup, which is fatal under strict fdsan.
+debug.fdsan=warn_once
+
 # Dalvik
 # Native apps such as Yandex Navigator need more than ART's 16m default heap.
 # These were previously in vendor.prop via TARGET_VENDOR_PROP, which is ignored.
@@ -51,6 +55,10 @@ dalvik.vm.lockprof.threshold=500
 dalvik.vm.stack-trace-dir=/data/anr
 mediatek.wlan.ctia=0
 net.bt.name=Android
+# MTK combo BT (wmt/bt_drv + STP firmware download) can take longer than the
+# AOSP 2900 ms HCI startup timeout on cold boot, which makes libbluetooth abort
+# in startup_timer_expired() and then restart successfully once STP is ready.
+bluetooth.enable_timeout_ms=10000
 persist.mediascan.foldcnt=256
 persist.mediascan.foldlevel=8
 persist.mediascanner.audio.cnt=3000

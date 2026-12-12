@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 The LineageOS Project
+    SPDX-License-Identifier: Apache-2.0
+
+    825X_Pro: the modem reports the UICC slot as CARDSTATE_ABSENT while the
+    radio is already powered on, and only then reports the card as present.
+    UiccSlot treats that transition as a SIM insertion event and, because
+    config_hotswapCapable defaults to false, shows the blocking "SIM card
+    added / restart your device" dialog on every boot.  The framework handles
+    card state changes at runtime regardless of that prompt, so mark hot swap
+    as supported to keep the spurious dialog out of the way.
+-->
+<resources>
+    <bool name="config_hotswapCapable">true</bool>
+</resources>

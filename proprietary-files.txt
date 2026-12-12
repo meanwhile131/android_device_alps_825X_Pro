@@ -453,7 +453,7 @@ vendor/lib64/hw/libSoftGatekeeper.so
 # GNSS
 vendor/bin/mnld
 vendor/bin/mtk_agpsd
-vendor/etc/init/mtk_agpsd.rc
+# vendor/etc/init/mtk_agpsd.rc is overridden by rootdir/etc/mtk_agpsd.rc
 vendor/etc/init/mtk_agpsd_p.rc
 vendor/lib/hw/gps.default.so
 vendor/lib/libDR.so
@@ -1176,6 +1176,17 @@ vendor/etc/permissions/android.software.verified_boot.xml
 vendor/etc/permissions/android.hardware.telephony.gsm.xml
 vendor/etc/permissions/android.hardware.touchscreen.xml
 vendor/etc/permissions/android.hardware.location.gps.xml
+# android.hardware.wifi declares FEATURE_WIFI, without which SystemServer
+# never starts WifiService and SIP (com.android.phone) crashes at boot.
+vendor/etc/permissions/android.hardware.wifi.xml
+vendor/etc/permissions/android.hardware.wifi.direct.xml
+# Hardware features the stock image declared and this build still provides:
+# BLE (startLeScan works), USB accessory (CONFIG_USB_F_ACC), low-latency audio
+# (FAST flag on the primary output), AEP (PowerVR GE8300, GLES 3.2).
+vendor/etc/permissions/android.hardware.bluetooth_le.xml
+vendor/etc/permissions/android.hardware.usb.accessory.xml
+vendor/etc/permissions/android.hardware.audio.low_latency.xml
+vendor/etc/permissions/android.hardware.opengles.aep.xml
 vendor/etc/permissions/handheldxml
 
 vendor/ueventd.rc

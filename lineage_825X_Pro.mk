@@ -37,6 +37,22 @@ PRODUCT_MANUFACTURER := alps
 
 PRODUCT_GMS_CLIENTID_BASE := android-alps
 
-PRODUCT_BUILD_PROP_OVERRIDES += \
-    BuildDesc="full_825X_Pro-userdebug 9 PPR1.180610.011 eng.root.20200426.093427 test-keys" \
-    BuildFingerprint=alps/full_ac8257_demo/ac8257_demo:9/PPR1.180610.011/root05091632:userdebug/test-keys
+# ro.build.fingerprint is a single property value, and the legacy
+# __system_property_get()/__system_property_read() API returns an empty string
+# for anything longer than PROP_VALUE_MAX-1 (91) bytes, which is what apps saw.
+# The default "eng.<user>.<YYYYmmdd.HHMMSS>" build number is 25 bytes and pushes
+# the string to 95, so keep only its date part and cap it at 20 bytes here.
+# core/Makefile computes BUILD_FINGERPRINT after the product config has been
+# read and overwrites PRODUCT_BUILD_PROP_OVERRIDES' BuildFingerprint, so the
+# value has to be pinned as a plain variable (BuildDesc is not used by Q's
+# buildinfo_common.sh, hence it is not carried over).  The keys are expanded
+# lazily because the signing certificate is only picked after product config.
+LINEAGE_BUILD_KEYS = $(if $(filter-out build/make/target/product/security/testkey,$(DEFAULT_SYSTEM_DEV_CERTIFICATE)),dev-keys,test-keys)
+LINEAGE_FP_BUILD_NUMBER := $(shell echo $(BUILD_NUMBER) | sed -e 's/^eng\.[^.]*\.//' | cut -c1-20)
+BUILD_FINGERPRINT = $(PRODUCT_BRAND)/$(TARGET_PRODUCT)/$(PRODUCT_DEVICE):$(PLATFORM_VERSION)/$(BUILD_ID)/$(LINEAGE_FP_BUILD_NUMBER):$(TARGET_BUILD_VARIANT)/$(LINEAGE_BUILD_KEYS)
+
+# Fail early instead of silently shipping an unreadable fingerprint.
+LINEAGE_FP_LENGTH := $(shell echo -n '$(BUILD_FINGERPRINT)' | wc -c)
+ifneq ($(shell test $(LINEAGE_FP_LENGTH) -gt 91 && echo 1),)
+$(error BUILD_FINGERPRINT is $(LINEAGE_FP_LENGTH) bytes, must be <= 91: $(BUILD_FINGERPRINT))
+endif

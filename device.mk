@@ -9,9 +9,15 @@ PRODUCT_SHIPPING_API_LEVEL := 28
 # Health: the vendor health@2.0 service is provided by proprietary files
 
 # The stock vendor only has the MediaTek power HAL 2.0; Android's
-# PowerManagerService asks for android.hardware.power@1.0, so build and start
-# the standard 1.0 passthrough service as well.
-PRODUCT_PACKAGES += android.hardware.power@1.0-service
+# PowerManagerService asks for android.hardware.power@1.0, so provide a
+# device-local 1.0 service (the AOSP default impl deletes a non-owned module
+# pointer on teardown).
+PRODUCT_PACKAGES += android.hardware.power@1.0-service.825xpro
+
+# AGPS (mtk_agpsd is a prebuilt Android 9 binary; BoringSSL no longer exports
+# the legacy SSLv3/SSLv23 method symbols it references).
+PRODUCT_PACKAGES += \
+    libmtk_agpsd_ssl_shim
 
 # Build configstore from source so SF_PRIMARY_DISPLAY_ORIENTATION
 # (BoardConfig.mk) is compiled in; the stock prebuilt ignores it.
@@ -21,6 +27,7 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     device/alps/825X_Pro/init.825x_bringup.rc:system/etc/init/init.825x_bringup.rc \
     device/alps/825X_Pro/rootdir/etc/rild_override.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/rild_override.rc \
+    device/alps/825X_Pro/rootdir/etc/mtk_agpsd.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/mtk_agpsd.rc \
     device/alps/825X_Pro/rootdir/etc/health-hal-2-0.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/health-hal-2-0.rc \
     device/alps/825X_Pro/rootdir/etc/init.d/89imsfix.sh:system/etc/init.d/89imsfix.sh \
     device/alps/825X_Pro/permissions/android.software.print.xml:system/etc/permissions/android.software.print.xml
@@ -30,7 +37,10 @@ PRODUCT_ENFORCE_RRO_TARGETS := *
 PRODUCT_PACKAGE_OVERLAYS += device/alps/825X_Pro/overlay
 # settingsprovider uses private APIs; keep this overlay static instead of
 # letting PRODUCT_ENFORCE_RRO_TARGETS generate an RRO that fails sdk_check.
+# Soong does not generate RROs for Soong-built modules, so the framework-res
+# overlay (config_hotswapCapable) must be applied statically at build time too.
 PRODUCT_ENFORCE_RRO_EXCLUDED_OVERLAYS += \
+    device/alps/825X_Pro/overlay/frameworks/base/core/res \
     device/alps/825X_Pro/overlay/frameworks/base/packages/SettingsProvider \
     device/alps/825X_Pro/overlay/packages/apps/Trebuchet
 
@@ -38,6 +48,18 @@ PRODUCT_ENFORCE_RRO_EXCLUDED_OVERLAYS += \
 # libts59xhw.so; mcu_keys polls it and republishes the keys via uinput.
 PRODUCT_PACKAGES += \
     mcu_keys
+
+# MediaTek GL code locks a destroyed render-surface mutex during glFinish,
+# which makes bionic abort system_server via a FORTIFY check.
+# Also intercept eglChooseConfig as a fallback for Flutter Impeller: it asks
+# for a PBUFFER-only EGL config that PowerVR on AC8257 may not expose, which
+# causes "Could not choose offscreen config" and a SIGSEGV in libflutter.so.
+# Preloaded globally for all app processes via zygote init rc override.
+PRODUCT_PACKAGES += libmtk_glfinish_shim
+PRODUCT_COPY_FILES += \
+    device/alps/825X_Pro/rootdir/etc/zygote_glshim.rc:system/etc/init/zygote_glshim.rc
+PRODUCT_PROPERTY_OVERRIDES += \
+    wrap.system_server=LD_PRELOAD=/system/lib64/libmtk_glfinish_shim.so
 
 # Recovery adb must be always-allowed (no confirmation UI in recovery)
 PRODUCT_DEFAULT_PROPERTY_OVERRIDES += ro.adb.secure=0
@@ -103,12 +125,12 @@ PRODUCT_PROPERTY_OVERRIDES += \
 PRODUCT_PROPERTY_OVERRIDES += \
     persist.radio.lte.chip=0 \
     persist.radio.mobile.data=0,0 \
-    persist.radio.multisim.config=dsds \
+    persist.radio.multisim.config=ssss \
     persist.vendor.radio.fd.counter=150 \
     persist.vendor.radio.fd.off.counter=50 \
     persist.vendor.radio.fd.off.r8.counter=50 \
     persist.vendor.radio.fd.r8.counter=150 \
-    persist.vendor.radio.msimmode=dsds \
+    persist.vendor.radio.msimmode=ssss \
     persist.vendor.radio.mtk_dsbp_support=1 \
     persist.vendor.radio.mtk_ps2_rat=L/W/G \
     persist.vendor.radio.mtk_ps3_rat=G \
@@ -120,7 +142,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ril.read.imsi=1 \
     ril.telephony.mode=0 \
     ro.telephony.default_network=9,9 \
-    ro.telephony.sim.count=2 \
+    ro.telephony.sim.count=1 \
     ro.mtk_bsp_package=1 \
     ro.mtk_enable_md1=1 \
     ro.mtk_enable_md3=1 \
@@ -145,7 +167,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.vendor.sim_me_lock_mode=0 \
     ro.vendor.sim_refresh_reset_by_modem=1
 
-PRODUCT_PACKAGES += android.hardware.power@1.0-impl
+
 
 # The stock audio HAL service also registers the effect factory, which it loads
 # over HIDL passthrough. Ship the reference effect HAL implementation for it.
@@ -207,5 +229,9 @@ PRODUCT_PACKAGES += \
 # needs to reach the driver.
 
 # Trusty-backed keymaster service; its AOSP module also installs the
-# libkeymaster3device and libtrusty vendor variants.
-PRODUCT_PACKAGES += android.hardware.keymaster@3.0-service.trusty
+# libkeymaster3device and libtrusty vendor variants. storageproxyd is the
+# RPMB/storage proxy the Trusty KM TA uses; without it the TA never answers
+# TIPC connects (keymaster init times out with -110).
+PRODUCT_PACKAGES += \
+    android.hardware.keymaster@3.0-service.trusty \
+    storageproxyd
