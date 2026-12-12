@@ -140,6 +140,13 @@ on fs
     write /proc/bootprof "INIT:Mount_START"
     mkdir /mnt/media_rw/internal_sdcard 0777 root root
     write /sys/kernel/debug/tracing/trace_marker "B|1|Mount"
+    # Replay userdata journal before mount_all. After abrupt power loss (e.g.
+    # ignition off) fs_mgr forces a full e2fsck (-f -y) when the superblock is
+    # dirty, which costs ~60s on this device. A quick RO mount/umount replays
+    # the journal and leaves the filesystem clean, so mount_all's fsck is fast.
+    wait /dev/block/platform/bootdevice/by-name/userdata
+    mount ext4 /dev/block/platform/bootdevice/by-name/userdata /data ro
+    umount /data
     mount_all /vendor/etc/fstab.ac8257
     write /sys/kernel/debug/tracing/trace_marker "E"
     write /proc/bootprof "INIT:Mount_END"
